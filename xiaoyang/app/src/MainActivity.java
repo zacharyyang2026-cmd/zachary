@@ -1,0 +1,234 @@
+package cn.xiaoyang.footprints;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.graphics.Color;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.util.AtomicFile;
+import android.view.*;
+import android.webkit.*;
+import android.widget.FrameLayout;
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.text.SimpleDateFormat;
+import java.util.*;
+import java.util.concurrent.*;
+import org.json.JSONObject;
+
+public class MainActivity extends Activity {
+    private static final int EXPORT=1, IMPORT=2;
+    private final ExecutorService files=Executors.newSingleThreadExecutor();
+    private WebView web;
+    private Updates updates;
+    private volatile FamilyLink room;
+    private volatile String invitation="";
+    private volatile boolean disposed;
+
+    private void resetLink(){
+        FamilyLink old=room;
+        room=null;invitation="";
+        if(old!=null)old.close();
+    }
+    private boolean persistFamily(String raw){
+        try{
+            JSONObject d=new JSONObject(raw);
+            if(d.getInt("version")!=1||d.getJSONArray("members").length()<1||!d.has("active")
+               ||!d.has("name")||!d.has("birth")||!d.has("items"))return false;
+            d.getJSONArray("items");
+            return new Device().write(raw);
+        }catch(Exception e){return false;}
+    }
+    java.net.InetAddress wifiAddress() throws IOException{
+        android.net.ConnectivityManager cm=(android.net.ConnectivityManager)getSystemService(CONNECTIVITY_SERVICE);
+        for(android.net.Network network:cm.getAllNetworks()){
+            android.net.NetworkCapabilities caps=cm.getNetworkCapabilities(network);
+            if(caps==null||!caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI))continue;
+            android.net.LinkProperties props=cm.getLinkProperties(network);
+            if(props==null)continue;
+            for(android.net.LinkAddress entry:props.getLinkAddresses()){
+                java.net.InetAddress address=entry.getAddress();
+                if(address instanceof java.net.Inet4Address && address.isSiteLocalAddress())return address;
+            }
+        }
+        throw new IOException("Wi-Fi not available");
+    }
+    private void linkOperation(String id,String op,String value){
+        String result;
+        try{
+            if(disposed)return;
+            if("host".equals(op)){
+                resetLink();
+                room=new FamilyLink(wifiAddress(),value,this::persistFamily);
+                result=invitation=room.invite();
+            }else if("join".equals(op)){
+                resetLink();
+                room=new FamilyLink(value,wifiAddress());
+                result=room.exchange("0\n");
+            }else if("leave".equals(op)){
+                resetLink();result="ok";
+            }else if("exchange".equals(op)&&room!=null){
+                result=room.exchange(value);
+            }else throw new IOException();
+        }catch(Exception e){
+            if(!"exchange".equals(op))resetLink();
+            result="error";
+        }
+        if(disposed){resetLink();return;}
+        invoke("onFamilyReply",id+"\n"+result);
+    }
+    private AtomicFile store;
+    private final Object lock=new Object();
+    private static final int SIZE_LIMIT=32*1024*1024;
+
+    @Override public void onCreate(Bundle state) {
+        super.onCreate(state);
+        updates=new Updates(this);
+        store=new AtomicFile(new File(getFilesDir(),"diary.json"));
+        FrameLayout root=new FrameLayout(this);
+        root.setBackgroundColor(Color.rgb(200,241,234));
+        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+        getWindow().setStatusBarColor(Color.rgb(200,241,234));
+        getWindow().setNavigationBarColor(Color.WHITE);
+        if(Build.VERSION.SDK_INT>=30){
+            getWindow().setDecorFitsSystemWindows(false);
+            root.setOnApplyWindowInsetsListener((v,insets)->{
+                android.graphics.Insets i=insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.ime() | WindowInsets.Type.displayCutout());
+                v.setPadding(i.left,i.top,i.right,i.bottom);
+                return WindowInsets.CONSUMED;
+            });
+        }
+        web=new WebView(this);
+        root.addView(web,new FrameLayout.LayoutParams(-1,-1));
+        setContentView(root);
+        WebSettings s=web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setAllowFileAccess(false);
+        s.setAllowContentAccess(false);
+        s.setBlockNetworkLoads(true);
+        s.setTextZoom(100);
+        web.addJavascriptInterface(new Device(),"Lamb");
+        web.setWebChromeClient(new WebChromeClient());
+        web.setWebViewClient(new WebViewClient(){
+            @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req){
+                Uri u=req.getUrl();
+                if("https".equals(u.getScheme()) && ("www.unicef.org".equals(u.getHost()) || "www.cdc.gov".equals(u.getHost()))){
+                    try{startActivity(new Intent(Intent.ACTION_VIEW,u));}
+                    catch(Exception e){notifyWeb("请使用系统浏览器打开参考资料");}
+                }
+                return true;
+            }
+        });
+        web.loadUrl("file:///android_asset/index.html");
+    }
+
+    @Override public void onBackPressed(){
+        web.evaluateJavascript("typeof appBack==='function' && appBack()",value->{
+            if(!"true".equals(value))moveTaskToBack(true);
+        });
+    }
+    @Override public void onDestroy(){
+        disposed=true;updates.close();resetLink();files.shutdown();
+        ((ViewGroup)web.getParent()).removeView(web);
+        web.destroy();
+        super.onDestroy();
+    }
+
+    void invoke(String function,String text){
+        runOnUiThread(()->{
+            if(!isDestroyed()) web.evaluateJavascript(function+"("+JSONObject.quote(text)+")",null);
+        });
+    }
+    private void notifyWeb(String msg){invoke("notifyUser",msg);}
+
+    void copyPrivate(String title,String value){
+        android.content.ClipboardManager cb=(android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
+        android.content.ClipData clip=android.content.ClipData.newPlainText(title,value);
+        if(Build.VERSION.SDK_INT>=33){
+            android.os.PersistableBundle extras=new android.os.PersistableBundle();
+            extras.putBoolean("android.content.extra.IS_SENSITIVE",true);clip.getDescription().setExtras(extras);
+        }
+        cb.setPrimaryClip(clip);
+    }
+    public class Device {
+        @JavascriptInterface public String installedVersion(){return updates.version();}
+        @JavascriptInterface public void update(String op,String value){
+            runOnUiThread(()->updates.command(op,value));
+        }
+        @JavascriptInterface public void familyRequest(String id,String op,String value){
+            if(!disposed)files.execute(()->linkOperation(id,op,value));
+        }
+        @JavascriptInterface public void copyInvite(){
+            runOnUiThread(()->{
+                if(invitation.isEmpty())return;
+                copyPrivate("小羊足迹家庭邀请",invitation);
+            });
+        }
+        @JavascriptInterface public String read(){
+            synchronized(lock){
+                try{return new String(store.readFully(),StandardCharsets.UTF_8);}
+                catch(FileNotFoundException e){return store.getBaseFile().exists()?"!":"";}
+                catch(IOException e){return "!";}
+            }
+        }
+        @JavascriptInterface public boolean write(String raw){
+            synchronized(lock){
+                FileOutputStream out=null;
+                try{
+                    byte[] bytes=raw.getBytes(StandardCharsets.UTF_8);
+                    if(bytes.length>SIZE_LIMIT)return false;
+                    out=store.startWrite();
+                    out.write(bytes);
+                    store.finishWrite(out);
+                    return true;
+                }catch(IOException e){
+                    if(out!=null) store.failWrite(out);
+                    return false;
+                }
+            }
+        }
+        @JavascriptInterface public void exportData(){runOnUiThread(()->choose(EXPORT));}
+        @JavascriptInterface public void importData(){runOnUiThread(()->choose(IMPORT));}
+    }
+
+    private void choose(int op){
+        Intent i=new Intent(op==EXPORT?Intent.ACTION_CREATE_DOCUMENT:Intent.ACTION_OPEN_DOCUMENT);
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        i.setType(op==EXPORT?"application/json":"*/*");
+        if(op==EXPORT)i.putExtra(Intent.EXTRA_TITLE,"小羊足迹-"+new SimpleDateFormat("yyyy-MM-dd",Locale.US).format(new Date())+".json");
+        try{startActivityForResult(i,op);}
+        catch(Exception e){notifyWeb("未找到系统文件选择器");}
+    }
+    @Override protected void onActivityResult(int op,int result,Intent data){
+        super.onActivityResult(op,result,data);
+        if(op==Updates.PERMISSION){updates.permissionResult();return;}
+        if(result!=RESULT_OK||data==null||data.getData()==null)return;
+        Uri uri=data.getData();
+        if(op==Updates.PICK){updates.picked(uri);return;}
+        files.execute(()->{
+            try{
+                if(op==EXPORT){
+                    String raw=new Device().read();
+                    if("!".equals(raw))throw new IOException();
+                    if(raw.isEmpty())raw="{\"version\":1,\"name\":\"\",\"birth\":\"\",\"items\":[]}";
+                    try(OutputStream o=getContentResolver().openOutputStream(uri,"wt")){
+                        o.write(raw.getBytes(StandardCharsets.UTF_8));
+                    }
+                    notifyWeb("备份已导出");
+                }else if(op==IMPORT){
+                    try(InputStream in=getContentResolver().openInputStream(uri)){
+                        ByteArrayOutputStream buf=new ByteArrayOutputStream();
+                        byte[] block=new byte[8192];
+                        int n;
+                        while((n=in.read(block))!=-1){
+                            if(buf.size()+n>SIZE_LIMIT){notifyWeb("备份文件不能超过 32 MB");return;}
+                            buf.write(block,0,n);
+                        }
+                        invoke("receiveBackup",buf.toString("UTF-8"));
+                    }
+                }
+            }catch(Exception e){notifyWeb("无法读写文件，请确认存储位置和可用空间");}
+        });
+    }
+}

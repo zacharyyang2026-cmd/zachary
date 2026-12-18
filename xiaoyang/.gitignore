@@ -1,0 +1,12 @@
+.signing/
+.tools/
+build/
+dist/
+local.properties
+*.p12
+*.jks
+*.keystore
+.env
+.env.*
+node_modules/
+diary.json
