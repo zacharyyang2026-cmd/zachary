@@ -1,0 +1,17 @@
+{
+  "expo": {
+    "name": "Zachary",
+    "slug": "zachary",
+    "version": "0.1.0",
+    "platforms": [
+      "ios",
+      "android",
+      "web"
+    ],
+    "orientation": "default",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true
+    }
+  }
+}
