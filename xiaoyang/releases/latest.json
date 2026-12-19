@@ -1,8 +1,9 @@
 {
   "packageName": "cn.xiaoyang.footprints",
-  "versionName": "1.2.0",
-  "versionCode": 3,
-  "file": "xiaoyang-1.2.0.apk",
-  "sha256": "374c59f6b7b230fbfee812e5650af2b975781f810794bd06fd9014eeb76276b5",
-  "notes": "新增「我的 → 版本更新」。支持从私有 GitHub 仓库检查和下载安装包、选择本地 APK，以及通过同一 Wi-Fi 把新版本分享给家人。安装前校验包名、签名和版本，保留原有宝宝档案。发布脚本同步维护更新清单和 README 版本记录。"
+  "versionName": "1.3.0",
+  "versionCode": 4,
+  "releaseDate": "2026-12-19",
+  "file": "xiaoyang-1.3.0-2026-12-19.apk",
+  "sha256": "c032f89321856b3220121f85a620d062930346aaa7edeccc7abd0e83e7e93de6",
+  "notes": "更新入口简化为「我的 → 版本更新 → 检查更新」。Wi-Fi 和移动网络均可获取新版本，无需登录、激活或临时码。安装包名称和更新页显示发布日期。安装前自动备份并核对本机档案，备份失败时停止安装，支持恢复升级前的备份。"
 }

@@ -1,0 +1,26 @@
+import {readFileSync as read} from 'node:fs';
+import assert from 'node:assert/strict';
+import {createHash,createHmac,sign} from 'node:crypto';
+const service=(await import('data:text/javascript;base64,'+read('service/worker.mjs').toString('base64'))).default;
+const m=JSON.parse(read('releases/latest.json')),apk=read('releases/'+m.file),parts=apk.toString('base64').match(/.{1,3800}/g),db=new Map();
+const env={BUCKET:{get:async k=>db.has(k)?new Response(db.get(k)):null,put:async(k,v)=>db.set(k,v)},XY_RELEASE:JSON.stringify({...m,parts:parts.length})};
+parts.forEach((v,i)=>env['XY_APK_'+i]=v);
+const [path,version,time,nonce,proof]=read('build/proof.txt','utf8').split('\n');
+const post=(route,body,headers={})=>service.fetch(new Request('https://example.org'+route,{method:'POST',body,headers}),env);
+const payload=JSON.stringify({version:+version,time:+time,nonce,proof});
+assert.equal((await post('/v1/check','{}')).status,403);
+assert.equal((await post('/v1/download',payload)).status,403);
+assert.equal((await (await post(path,payload)).json()).sha256,m.sha256);
+const get=async()=>{
+ const sig=createHmac('sha256',createHash('sha256').update('xiaoyang-reader-v1:').update(apk).digest()).update(['/v1/download',version,time,nonce].join('\n')).digest('base64');
+ const r=await post('/v1/download',JSON.stringify({version:+version,time:+time,nonce,proof:sig}));
+ assert.equal(r.status,200);return Buffer.from(await r.arrayBuffer());
+};
+assert.deepEqual(await get(),apk);
+const binary=Buffer.concat([Buffer.from(JSON.stringify({...m,versionCode:5})+'\n'),apk]);
+const hdr={'X-Release-Signature':sign('sha256',binary,read('.signing/publisher.pem')).toString('base64')};
+assert.equal((await post('/v1/publish',binary)).status,403);
+assert.equal((await post('/v1/publish',binary,hdr)).status,200);
+assert.equal((await (await post(path,payload)).json()).versionCode,5);
+assert.deepEqual(await get(),apk);
+console.log('PASS Java client proof, no anonymous APK, exact download, simulated signed publication and upgrade from old version');

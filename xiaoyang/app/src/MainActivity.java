@@ -79,6 +79,33 @@ public class MainActivity extends Activity {
         invoke("onFamilyReply",id+"\n"+result);
     }
     private AtomicFile store;
+    private AtomicFile snapshot;
+    // This file stays in app-private storage and is never part of an update request.
+    boolean snapshotForUpdate(){
+        synchronized(lock){
+            if(room!=null)return false;
+            FileOutputStream out=null;
+            try{
+                byte[] original=store.readFully();
+                if(original.length==0)return false;
+                JSONObject data=new JSONObject(new String(original,StandardCharsets.UTF_8));
+                if(data.getInt("version")!=1||data.optJSONArray("items")==null)return false;
+                out=snapshot.startWrite();
+                out.write(original);
+                out.getFD().sync();
+                snapshot.finishWrite(out);
+                out=null;
+                if(!Arrays.equals(original,snapshot.readFully()))return false;
+                return Arrays.equals(original,store.readFully());
+            }catch(FileNotFoundException missing){
+                if(out!=null)snapshot.failWrite(out);
+                return !store.getBaseFile().exists()&&!new File(store.getBaseFile()+".bak").exists();
+            }catch(Exception failure){
+                if(out!=null)snapshot.failWrite(out);
+                return false;
+            }
+        }
+    }
     private final Object lock=new Object();
     private static final int SIZE_LIMIT=32*1024*1024;
 
@@ -86,6 +113,13 @@ public class MainActivity extends Activity {
         super.onCreate(state);
         updates=new Updates(this);
         store=new AtomicFile(new File(getFilesDir(),"diary.json"));
+        snapshot=new AtomicFile(new File(getFilesDir(),"before-update.json"));
+        // A first run after a manual upgrade also takes a snapshot before the UI can write.
+        String version=updates.version();
+        android.content.SharedPreferences preferences=getSharedPreferences("upgrade",MODE_PRIVATE);
+        if(!version.equals(preferences.getString("seen",""))&&snapshotForUpdate()){
+            preferences.edit().putString("seen",version).apply();
+        }
         FrameLayout root=new FrameLayout(this);
         root.setBackgroundColor(Color.rgb(200,241,234));
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
@@ -187,6 +221,18 @@ public class MainActivity extends Activity {
                     return false;
                 }
             }
+        }
+        @JavascriptInterface public boolean hasSnapshot(){
+            synchronized(lock){return snapshot.getBaseFile().exists();}
+        }
+        @JavascriptInterface public void recoverSnapshot(){
+            files.execute(()->{
+                try{
+                    String copy;
+                    synchronized(lock){copy=new String(snapshot.readFully(),StandardCharsets.UTF_8);}
+                    invoke("receiveBackup",copy);
+                }catch(IOException e){notifyWeb("无法读取升级前的备份");}
+            });
         }
         @JavascriptInterface public void exportData(){runOnUiThread(()->choose(EXPORT));}
         @JavascriptInterface public void importData(){runOnUiThread(()->choose(IMPORT));}

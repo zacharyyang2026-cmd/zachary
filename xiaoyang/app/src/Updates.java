@@ -1,15 +1,10 @@
 package cn.xiaoyang.footprints;
 
-import android.app.AlertDialog;
 import android.content.*;
 import android.content.pm.*;
 import android.net.Uri;
 import android.os.*;
 import android.provider.Settings;
-import android.text.InputType;
-import android.view.View;
-import android.view.WindowManager;
-import android.widget.EditText;
 import java.io.*;
 import java.util.*;
 import java.util.concurrent.*;
@@ -23,13 +18,11 @@ final class Updates {
     private final PackageInfo self;
     private final ExecutorService pool=Executors.newSingleThreadExecutor();
     private final Handler ui=new Handler(Looper.getMainLooper());
-    private volatile FamilyLink sending;
     private volatile boolean disposed;
     private volatile boolean processing;
-    private volatile String credential,verifiedHash;
+    private volatile String verifiedHash;
+    private byte[] identity;
     private JSONObject latest;
-    private final Runnable forget=()->credential=null;
-    private final Runnable expire=()->{stopSharing();reply("expired","分享已到期，请重新生成更新码。");};
 
     Updates(MainActivity a){
         activity=a;pm=a.getPackageManager();
@@ -46,46 +39,28 @@ final class Updates {
         processing=true;reply("wait",note);
         pool.execute(()->{
             try{job.start();}
-            catch(SecurityException e){fail("无法读取私有仓库，请确认令牌对 zachary 有内容读取权限，或改用浏览器。");}
-            catch(Exception e){fail("操作未完成，请检查网络、更新码或所选安装包后重试。");}
+            catch(SecurityException e){fail("当前网络未能验证安装版本，请检查手机时间或稍后再试。");}
+            catch(Exception e){fail("无法获取更新，请检查网络或安装包后重试。本机资料没有改变。");}
             finally{processing=false;}
         });
     }
     private interface Job {void start()throws Exception;}
-    private void ask(){
-        EditText input=new EditText(activity);
-        input.setHint("仅限此仓库的只读令牌");
-        input.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        input.setSingleLine(true);
-        input.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
-        AlertDialog alert=new AlertDialog.Builder(activity)
-          .setTitle("访问私有仓库")
-          .setMessage("仅用于向 GitHub 检查和下载本次更新，不会保存到文件。也可以直接用浏览器登录 GitHub。")
-          .setView(input).setNegativeButton("取消",null)
-          .setNeutralButton("用浏览器",(d,w)->browser())
-          .setPositiveButton("检查更新",(d,w)->{
-              String value=input.getText().toString().trim();input.setText("");
-              if(!value.matches("[A-Za-z0-9_]{12,255}")){fail("请输入有效的只读令牌，或使用浏览器下载。");return;}
-              run("正在检查 GitHub 版本…",()->check(value));
-          }).create();
-        alert.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
-        alert.show();
+    private byte[] online(String path)throws Exception{
+        if(identity==null)identity=UpdateFiles.identity(new FileInputStream(activity.getApplicationInfo().sourceDir));
+        return UpdateFiles.fetch(path,self.versionCode,identity);
     }
-    private void check(String token)throws Exception{
-        credential=null;
-        JSONObject d=new JSONObject(new String(UpdateFiles.get("latest.json",token),StandardCharsets.UTF_8));
+    private void check()throws Exception{
+        JSONObject d=new JSONObject(new String(online("/v1/check"),StandardCharsets.UTF_8));
         String ver=d.getString("versionName");
-        if(!UpdateFiles.fileName(ver).equals(d.getString("file"))||!self.packageName.equals(d.getString("packageName"))||
+        if(!UpdateFiles.fileName(ver,d.getString("releaseDate")).equals(d.getString("file"))||!self.packageName.equals(d.getString("packageName"))||
            !d.getString("sha256").matches("[0-9a-f]{64}")||d.getInt("versionCode")<1)throw new IOException();
         if(d.getInt("versionCode")<=self.versionCode){reply("current",version());return;}
-        latest=d;credential=token;ui.removeCallbacks(forget);ui.postDelayed(forget,180000);
-        reply("available",ver+"\n"+d.optString("notes",""));
+        latest=d;
+        reply("available",ver+"\n"+d.getString("releaseDate")+"\n"+d.optString("notes",""));
     }
     private void download()throws Exception{
-        String token=credential;credential=null;
-        if(token==null||latest==null){fail("请重新检查版本，临时授权已过期。");return;}
-        byte[] data=UpdateFiles.get(UpdateFiles.fileName(latest.getString("versionName")),token);
-        verify(data,latest);
+        if(latest==null){fail("请重新检查更新。");return;}
+        verify(online("/v1/download"),latest);
     }
     private void verify(byte[] data,JSONObject expected)throws Exception{
         verifiedHash=null;
@@ -103,7 +78,8 @@ final class Updates {
             if(!UpdateFiles.accepts(self.packageName,self.versionCode,pkg.packageName,pkg.versionCode,signer)){
                 fail(signer?"收到的版本不高于当前版本，无需更新。":"安装包签名不一致，已阻止安装。");return;
             }
-            verifiedHash=hash;reply("ready",pkg.versionName);
+            verifiedHash=hash;
+            reply("ready",pkg.versionName+(expected==null?"":" · "+expected.getString("releaseDate")));
         }finally{if(verifiedHash==null)f.delete();}
     }
     private void install(){
@@ -111,10 +87,13 @@ final class Updates {
         if(!pm.canRequestPackageInstalls()){
             reply("permission","需在安卓设置中允许小羊足迹发起安装。返回后仍需确认更新。");return;
         }
-        run("正在打开安卓安装界面…",()->{
+        run("正在备份并校验本机资料…",()->{
             File apk=UpdateProvider.file(activity);
             if(!UpdateFiles.digest(UpdateFiles.read(new FileInputStream(apk),UpdateFiles.LIMIT)).equals(verifiedHash)){
                 fail("安装包发生变化，请重新获取。");return;
+            }
+            if(!activity.snapshotForUpdate()){
+                fail("本机备份未完成，已停止安装。请结束家庭共享并检查存储空间。");return;
             }
             ui.post(()->{
                 if(disposed)return;
@@ -124,56 +103,21 @@ final class Updates {
                     i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                     activity.startActivity(i);
                     reply("opened","请在系统安装界面确认更新。");
-                }catch(Exception e){fail("无法打开系统安装界面，请改用浏览器下载。");}
+                }catch(Exception e){fail("无法打开系统安装界面，请检查安装权限。");}
             });
         });
-    }
-    private void browser(){
-        try{activity.startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(UpdateFiles.WEB)));}
-        catch(Exception e){fail("无法启动浏览器。");}
-    }
-    private synchronized void stopSharing(){
-        ui.removeCallbacks(expire);
-        FamilyLink link=sending;sending=null;
-        if(link!=null)link.close();
-    }
-    private synchronized void startSharing()throws Exception{
-        stopSharing();
-        byte[] apk=UpdateFiles.read(new FileInputStream(self.applicationInfo.sourceDir),UpdateFiles.LIMIT);
-        if(disposed)return;
-        sending=new FamilyLink(activity.wifiAddress(),Base64.getEncoder().encodeToString(apk),s->false,true);
-        ui.postDelayed(expire,600000);
-        reply("share","XY-"+sending.invite());
-    }
-    private void receive(String code)throws Exception{
-        if(!code.startsWith("XY-")){fail("请输入以 XY- 开头的更新码，家庭邀请码不能用于更新。");return;}
-        try(FamilyLink link=new FamilyLink(code.substring(3),activity.wifiAddress(),true)){
-            String r=link.exchange("0\n");
-            if(!r.startsWith("1\n"))throw new IOException();
-            verify(Base64.getDecoder().decode(r.substring(2)),null);
-        }
     }
     void command(String op,String value){
         if(disposed||processing)return;
         try{
             switch(op){
-                case "check":ask();break;
-                case "browser":browser();break;
+                case "check":run("正在检查最新版本…",this::check);break;
                 case "download":run("正在下载并校验安装包…",this::download);break;
                 case "install":install();break;
                 case "permission":
                     activity.startActivityForResult(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+self.packageName)),PERMISSION);break;
                 case "pick":activity.startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
                     .addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"),PICK);break;
-                case "send":
-                    if(sending==null)run("正在准备分享当前版本…",this::startSharing);
-                    else reply("share","XY-"+sending.invite());
-                    break;
-                case "copy":
-                    if(sending!=null)activity.copyPrivate("小羊足迹更新码","XY-"+sending.invite());
-                    break;
-                case "stop":stopSharing();reply("stopped","已停止分享");break;
-                case "receive":run("正在从家人的手机接收并校验安装包…",()->receive(value.trim()));break;
             }
         }catch(Exception e){fail("系统暂时无法处理此操作。");}
     }
@@ -184,5 +128,5 @@ final class Updates {
     void permissionResult(){
         if(pm.canRequestPackageInstalls())install();else fail("未授予安装权限，已取消更新。");
     }
-    void close(){disposed=true;credential=null;ui.removeCallbacksAndMessages(null);stopSharing();pool.shutdownNow();}
+    void close(){disposed=true;ui.removeCallbacksAndMessages(null);pool.shutdownNow();}
 }

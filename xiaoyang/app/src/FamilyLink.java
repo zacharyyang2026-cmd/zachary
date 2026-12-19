@@ -15,7 +15,6 @@ public final class FamilyLink implements Closeable {
     static final int MAX=32*1024*1024;
     private static final SecureRandom RANDOM=new SecureRandom();
     private final Storage storage;
-    private final boolean updates;
     private final SecretKeySpec key;
     private final InetSocketAddress endpoint;
     private final ServerSocket server;
@@ -43,10 +42,6 @@ public final class FamilyLink implements Closeable {
         return new FamilyLink(localIp(),data,store);
     }
     FamilyLink(InetAddress ip,String data,Storage store) throws IOException{
-        this(ip,data,store,false);
-    }
-    FamilyLink(InetAddress ip,String data,Storage store,boolean updates)throws IOException{
-        this.updates=updates;
         current=data;storage=store;source=ip;
         key=new SecretKeySpec(random(16),"AES");
         server=new ServerSocket(0,8,ip);
@@ -60,10 +55,6 @@ public final class FamilyLink implements Closeable {
     }
     public FamilyLink(String invite) throws IOException{this(invite,null);}
     public FamilyLink(String invite,InetAddress local) throws IOException{
-        this(invite,local,false);
-    }
-    FamilyLink(String invite,InetAddress local,boolean updates)throws IOException{
-        this.updates=updates;
         source=local;
         if(!invite.matches("[0-9]{1,3}(\\.[0-9]{1,3}){3}:[0-9]{1,5}/[A-Za-z0-9_-]{22}"))throw new IOException("Invalid invitation");
         String[] parts=invite.split("[:/]");
@@ -86,7 +77,6 @@ public final class FamilyLink implements Closeable {
         Cipher c=Cipher.getInstance("AES/GCM/NoPadding");
         c.init(mode,key,new GCMParameterSpec(128,iv));
         c.updateAAD(challenge);
-        if(updates)c.updateAAD(new byte[]{85,80,68});
         c.updateAAD(new byte[]{(byte)direction});
         return c;
     }

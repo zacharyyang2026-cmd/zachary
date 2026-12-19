@@ -51,7 +51,7 @@ function commit(next){
  if(joining){toast('请等待连接完成');return false}
  if(linkMode)return syncSave(next);
  try{
-  if(readError)throw Error();
+  if(readError&&next!==pending)throw Error();
   const raw=JSON.stringify(check(next));
   if(new Blob([raw]).size>33554432){toast('记录已超过 32 MB，请先导出备份');return false}
   if(native){if(!native.write(raw))throw Error()}else localStorage.setItem(key,raw);
@@ -311,38 +311,27 @@ function stats(){
  return `${page==='stats'?tabs(['全部',...cats],cat,'choose'):''}${monthNav()}
  <div class="box totals">${sumBox(monthly(month))}</div>${graph()}${list()}`;
 }
-const appVersion=native&&native.installedVersion?native.installedVersion():'1.2.0';
-let updateCode='';
+const appVersion=native&&native.installedVersion?native.installedVersion():'1.3.0';
+const releaseDate='2026-12-19';
 function updateMenu(){
  const demo=!native||!native.update;
- sheet('updates','版本更新','<div class="versionHead"><img src="sheep.svg" width="62" alt=""><b>小羊足迹</b><small>当前版本 v'+esc(appVersion)+'</small></div>'+
- (demo?'<p class="notice">电脑预览仅展示更新入口。下载和安装请使用安卓手机。</p>':'')+
- btn('upgrade:check','从 GitHub 检查更新','primary')+
- '<p class="notice">私有仓库需提供本次只读授权，也可以在浏览器登录后，从 README 下载最新版。</p>'+
- btn('upgrade:browser',ic('down')+'<span class="grow">在浏览器打开 GitHub</span>'+arrow,'row')+
- btn('upgrade:pick',ic('save')+'<span class="grow">选择已下载的 APK</span>'+arrow,'row')+
- btn('upgrade:receive',ic('heart')+'<span class="grow">从家人手机接收新版</span>'+arrow,'row')+
- btn('upgrade:send',ic('upload')+'<span class="grow">'+(updateCode?'查看更新码或停止分享':'通过 Wi-Fi 分享当前版本')+'</span>'+arrow,'row')+
- '<p class="notice">安装前请先结束家庭共享，建议备份足迹。安装过程由安卓系统确认。</p>');
+ sheet('updates','版本更新','<div class="versionHead"><img src="sheep.svg" width="70" alt=""><b>小羊足迹</b><small>当前版本 v'+esc(appVersion)+' · '+releaseDate+'</small></div>'+
+ (demo?'<p class="notice">电脑演示仅供预览，安装更新请使用安卓手机。</p>':'')+
+ btn('upgrade:check','检查更新','primary')+
+ '<p class="notice">可使用 Wi-Fi 或手机流量。安装前自动备份本机档案，更新时请勿卸载。</p>'+
+ btn('upgrade:pick',ic('save')+'<span class="grow">选择本地安装包</span>'+arrow,'row')+
+ (native&&native.hasSnapshot&&native.hasSnapshot()?btn('recover',ic('upload')+'<span class="grow">恢复升级前的备份</span>'+arrow,'row'):''));
 }
 function updateAction(op){
- if(!native||!native.update)return toast('此功能请在安卓手机上使用');
- if(op==='receive')return sheet('receiveUpdate','接收家人的版本','<form><p class="notice">两台手机连接同一 Wi-Fi。请家人在已升级的手机上点「版本更新 → 通过 Wi-Fi 分享当前版本」。</p><label>临时更新码<textarea rows="2" name="code" placeholder="粘贴 XY- 开头的更新码" required maxlength="100"></textarea></label><button class="primary">接收并校验</button></form>');
+ if(!native||!native.update)return toast('请在安卓手机上检查更新');
  if(['install','permission'].includes(op)&&linkMode)return toast('请先结束家庭共享再安装');
- if(op==='copy')toast('更新码已复制');
  native.update(op,'');
 }
 window.updateResult=message=>{
  const [state,...lines]=message.split('\n'),info=esc(lines.join('\n'));
  const action=(op,s)=>btn('upgrade:'+op,s,'primary');
  const back=btn('updates','返回版本更新','link full');
- if(state==='expired'||state==='stopped'){
-  updateCode='';if(dialog==='updateShare'||dialog==='updates')updateMenu();toast(lines[0]);return;
- }
- if(state==='share'){
-  updateCode=lines[0];sheet('updateShare','分享当前版本','<p class="notice">请家人连接同一 Wi-Fi，在「版本更新 → 从家人手机接收新版」粘贴更新码。仅分享应用安装包，10 分钟后自动停止。</p><div class="code">'+info+'</div>'+action('copy','复制更新码')+btn('upgrade:stop','停止分享','danger'));return;
- }
- if(!['updates','updateStatus','receiveUpdate'].includes(dialog)&&state!=='permission'){
+ if(!['updates','updateStatus'].includes(dialog)&&state!=='permission'){
   if(state!=='wait')toast('请打开「我的 → 版本更新」重新查看');
   return;
  }
@@ -350,9 +339,9 @@ window.updateResult=message=>{
  switch(state){
   case 'wait':controls='';break;
   case 'error':title='更新提示';break;
-  case 'current':title='已是最新版本';text='当前版本 v'+info;break;
-  case 'available':title='发现新版 v'+esc(lines[0]);text=esc(lines.slice(1).join('\n'));controls=action('download','下载并校验')+back;break;
-  case 'ready':title='新版已就绪';text='v'+info+' 已通过包名、版本和签名校验。安装将重启应用。';controls=action('install','安装更新')+back;break;
+  case 'current':title='已是最新版本';text='当前版本 v'+info+' · '+releaseDate;break;
+  case 'available':title='发现新版 v'+esc(lines[0]);text='发布日期 '+esc(lines[1])+'\n\n'+esc(lines.slice(2).join('\n'));controls=action('download','下载新版本')+back;break;
+  case 'ready':title='新版已就绪';text='v'+info+' 已通过包名、版本和签名校验。安装将重启应用。';controls=action('install','备份并安装')+back;break;
   case 'permission':title='需要安装权限';controls=action('permission','前往安卓设置')+back;break;
   case 'opened':title='已打开系统安装程序';break;
  }
@@ -361,7 +350,7 @@ window.updateResult=message=>{
 
 function mine(){
  return `<button data-a="profile" class="box row me"><img width="70" src="sheep.svg" alt=""><span class="grow"><b>${esc(db.name||'小宝贝')}</b><small>${db.birth?db.birth+' 出生':'设置昵称和生日'}</small></span>${ic('edit',20)}</button>
- ${familyBox()}${btn('updates',ic('upload')+'<b class="grow">版本更新</b><small>v'+esc(appVersion)+'</small>'+arrow,'row box updateRow')}<div class="box menu">${[['calendar','cal','足迹日历'],['tips','bulb','育儿灵感'],['export','save','导出备份'],['import','upload','恢复备份']].map(([a,i,s])=>btn(a,ic(i)+`<span class="grow">${s}</span>`+arrow,'row')).join('')}</div>
+ ${familyBox()}${btn('updates',ic('upload')+'<b class="grow">版本更新</b><small>v'+esc(appVersion)+' · '+releaseDate+'</small>'+arrow,'row box updateRow')}<div class="box menu">${[['calendar','cal','足迹日历'],['tips','bulb','育儿灵感'],['export','save','导出备份'],['import','upload','恢复备份']].map(([a,i,s])=>btn(a,ic(i)+`<span class="grow">${s}</span>`+arrow,'row')).join('')}</div>
  <p class="notice">${linkMode===2?'正在查看家人共享的档案':'档案保存在本机'}，共 ${db.items.length} 条，容量上限 32 MB。卸载或清除应用数据前，请先导出备份。备份文件含有明文的家庭记录，请妥善保管。</p>`;
 }
 function render(animate=false){
@@ -470,7 +459,6 @@ document.addEventListener('change',e=>{
 document.addEventListener('submit',async e=>{
  e.preventDefault();const f={};new FormData(e.target).forEach((v,k)=>f[k]=v);
  if(dialog==='identity'||dialog==='newMember')return saveMember(f,dialog==='newMember');
- if(dialog==='receiveUpdate')return native.update('receive',f.code);
  if(dialog==='join')return joinFamily(f.code);
  if(dialog==='profile'){
   if(await commit({...db,name:f.nickname.trim(),birth:f.birth})){refresh();toast('宝宝档案已更新')}
@@ -509,6 +497,7 @@ document.addEventListener('click',async e=>{
  case 'delete':if(await commit({...db,items:db.items.filter(i=>i.id!==selected.id)})){refresh();toast('已删除')}break;
  case 'profile':profile();break;
  case 'updates':updateMenu();break;
+ case 'recover':if(linkMode)toast('请先结束家庭共享');else native.recoverSnapshot();break;
  case 'upgrade':updateAction(v);break;
  case 'family':showFamily();break;
  case 'newMember':identity(true);break;
@@ -537,9 +526,9 @@ document.addEventListener('click',async e=>{
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}));a.download='小羊足迹-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
  }break;
  case 'import':if(linkMode){toast('请先结束共享再恢复备份');break}if(native)native.importData();else $('#backup').click();break;
- case 'restore':if(await commit(pending)){month=current();go('home');toast('备份已恢复')}break;
+ case 'restore':if(await commit(pending)){readError=false;month=current();go('home');toast('备份已恢复')}break;
  }
 });
 render();
-if(readError)sheet('error','无法读取数据','为保留原记录，已暂停写入。请检查设备存储空间后重启。');
+if(readError)sheet('error','无法读取数据','为保留原记录，已暂停写入。请检查设备存储空间后重启。'+(native&&native.hasSnapshot&&native.hasSnapshot()?btn('recover','查看升级前的备份','primary'):''));
 
