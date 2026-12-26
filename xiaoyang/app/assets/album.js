@@ -71,6 +71,11 @@ function photoTile(p,lead){
  <span class="picLabel"><b>${esc(p.note||ageAt(p.date)||topics[topicOf(p)][0]+'的瞬间')}</b><small>${source(p)}</small></span>
  ${lead?'<i class="tape"></i><i class="paperFlower">'+sprig+'</i>':''}`,'photoTile'+(lead?' leadPic':''))
 }
+function timeButton(){
+ const range=photoFilter.kind==='range';
+ const label=range?'<span class="timeRange">自 '+esc(photoFilter.start)+'<br>至 '+esc(photoFilter.end)+'</span>':ic('cal',16)+esc(timeName());
+ return btn('picTime',label+ic('down',14),'timeChoice','筛选时间')
+}
 function albumPage(){
  const list=albumList(),groups=new Map();
  for(const p of list.slice(0,photoLimit)){
@@ -82,7 +87,7 @@ function albumPage(){
  return `<div class="wrap sub album">
  <div class="bar title">${btn('home',ic('left'),'icon','回到首页')}<h1>成长相册</h1>${btn('picAdd',ic('plus',18)+'存照片','savePic','添加照片')}</div>
  <div class="sceneTopics">${Object.keys(topics).map(k=>topicChoice(k,albumTopic,'picTopic')).join('')}</div>
- <div class="bar photoCount">${btn('picTime',ic('cal',16)+esc(timeName())+ic('down',14),'timeChoice','筛选时间')}<span>${albumTopic==='any'?'':topics[albumTopic][0]+' · '}${list.length} 张</span></div>
+ <div class="bar photoCount">${timeButton()}<picture class="pasture" aria-hidden="true"><source media="(prefers-reduced-motion: reduce)" srcset="grazing.svg#still"><img src="grazing.svg" alt="" draggable="false"></picture><span>${albumTopic==='any'?'':topics[albumTopic][0]+' · '}${list.length} 张</span></div>
  ${list.length?grid+(list.length>photoLimit?btn('picMore','加载更多','primary'):''):`<section class="photoEmpty">${cameraArt}<h2>${photos().length?'这里还没有照片':'第一张照片，从这里开始'}</h2><p>${photos().length?'换个分类或时间段看看':'从手机相册选取，存下宝宝的成长瞬间'}</p>${photos().length?btn('picReset','查看全部 '+photos().length+' 张','link'):btn('picAdd','选择照片','link')}</section>`}</div>`
 }
 function chooseTime(){

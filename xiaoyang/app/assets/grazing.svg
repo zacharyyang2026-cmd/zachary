@@ -1,0 +1,104 @@
+<svg id="still" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 204 72" width="204" height="72">
+<title>小羊在花丛中吃草</title>
+<style>
+/* One bite, then three little chews. Pivots are in the pasture's coordinates. */
+.head,.breathe,.bite,.blade,.jaw,.lids,.eyes,.heart,.ear,.wag,.bell,.clover,.fly,.wing{animation:5.6s ease-in-out infinite;transform-box:view-box}
+.head{transform-origin:103px 32px;animation-name:graze}
+.breathe{transform-origin:121px 54px;animation-name:breathe}
+.jaw,.bite{transform-origin:80px 40px;animation-name:chew}
+.bite{animation-name:bite}
+.blade{transform-origin:68px 62px;animation-name:pluck}
+.eyes{transform-origin:81px 32px;animation-name:blink}
+.lids{animation-name:close}
+.heart{transform-origin:48px 23px;animation-name:love}
+.ear{transform-origin:103px 27px;animation-name:flick}
+.wag{transform-origin:144px 34px;animation-name:wag}
+.bell{transform-origin:104px 45px;animation-name:ring}
+.clover{transform-origin:40px 60px;animation-name:wind;animation-duration:2.8s}
+.fly{animation-name:float;transform-origin:165px 20px}
+.wing{animation-name:flap;transform-origin:165px 20px;animation-duration:.4s}
+@keyframes graze{
+ 0%,7%,100%{transform:translate(0,0) rotate(0)}
+ 22%,34%{transform:translate(-9px,1px) rotate(-35deg)}
+ 28%{transform:translate(-10px,2px) rotate(-37deg)}
+ 38%{transform:translate(-9px,2px) rotate(-37deg)}
+ 53%{transform:translate(1px,-1px) rotate(3deg)}
+ 61%,72%,83%{transform:translate(-1px,1px) rotate(-3deg)}
+ 66%,77%,89%{transform:translate(0,-.5px) rotate(1deg)}
+}
+@keyframes breathe{0%,54%,100%{transform:scaleY(1)}27%,36%{transform:translateX(-1px) scaleY(.93)}80%{transform:scaleY(.97)}}
+@keyframes pluck{0%,22%,100%{transform:none}37%{transform:skewX(13deg) scaleY(.78)}43%,73%{transform:scaleY(.28)}}
+@keyframes bite{
+ 0%,35%,86%,100%{transform:scale(0)}
+ 39%,52%{transform:scale(1)}
+ 61%{transform:rotate(14deg) scale(.8)}66%{transform:rotate(-4deg) scale(.78)}
+ 72%{transform:rotate(13deg) scale(.51)}77%{transform:rotate(-5deg) scale(.48)}
+}
+@keyframes chew{0%,54%,66%,77%,89%,100%{transform:none}60%,71%,82%{transform:translate(1px,1.2px) scaleX(.75)}}
+@keyframes blink{0%,14%,46%,68%,74%,100%{transform:scaleY(1)}18%,42%,70%,72%{transform:scaleY(0)}}
+@keyframes close{0%,16%,45%,69%,73%,100%{opacity:0}18%,42%,70%,72%{opacity:1}}
+@keyframes flick{0%,9%,19%,67%,79%,100%{transform:none}13%,72%{transform:rotate(-22deg)}}
+@keyframes wag{0%,29%,49%,70%,100%{transform:none}36%,56%,78%{transform:rotate(-28deg)}42%,62%,85%{transform:rotate(12deg)}}
+@keyframes ring{0%,22%,90%,100%{transform:none}40%,60%{transform:rotate(18deg)}52%,70%{transform:rotate(-20deg)}}
+@keyframes love{0%,60%{opacity:0;transform:translateY(7px) scale(.4)}69%,76%{opacity:1;transform:translateY(-2px) rotate(-12deg)}91%,100%{opacity:0;transform:translateY(-13px) scale(.65)}}
+@keyframes wind{50%{transform:rotate(8deg)}}
+@keyframes float{0%,100%{transform:translate(8px,0) rotate(9deg)}27%{transform:translate(14px,-4px) rotate(22deg)}56%{transform:translate(-3px,-9px) rotate(-17deg)}79%{transform:translate(4px,-3px) rotate(-5deg)}}
+@keyframes flap{50%{transform:scaleX(.32)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}.head{transform:translate(-9px,1px) rotate(-35deg)}.eyes,.heart,.blade{opacity:0}}
+#still:target *{animation:none!important}#still:target .eyes,#still:target .heart,#still:target .blade{opacity:0}#still:target .head{transform:translate(-9px,1px) rotate(-35deg)}
+</style>
+<g stroke-linecap="round" stroke-linejoin="round">
+ <path fill="#dcecb4" d="M3 61Q11 57 25 57Q37 49 57 56Q80 48 103 56Q138 48 155 54Q176 51 188 59L201 62Q167 68 113 66Q65 72 3 61Z"/>
+ <path fill="#aed68a" d="M27 63Q45 54 75 60Q92 54 132 58Q167 57 187 64Q114 71 27 63Z"/>
+ <ellipse fill="#8cb56f" cx="120" cy="62" rx="35" ry="3"/>
+ <g fill="none" stroke="#7caf54" stroke-width="2.5"><path d="M16 58l-3-4m8 4 1-6m31 6-2-5m116 6 3-8m5 8 5-5m-34 8 4-6M84 65l2-2M36 64l-3-2"/></g>
+ <g class="clover" stroke="#6c9c49" stroke-width="1.8" fill="#9bc958">
+  <path d="M40 61Q38 52 41 46M39 58Q30 59 29 51Q37 51 39 58M40 57Q43 49 49 50Q48 56 40 57"/>
+  <path d="M41 40C43 34 50 38 47 43C54 43 51 51 45 49C44 56 36 53 37 48C30 50 29 42 36 42C33 36 40 35 41 40" stroke="#cea34e" fill="#fffef5" stroke-width="1.35"/>
+  <circle cx="41" cy="45" r="3.6" fill="#ffbf37" stroke="none"/>
+ </g>
+ <g class="fly" stroke="#b56549" stroke-width="1.2">
+  <path class="wing" fill="#ffb67d" d="M165 20Q155 9 156 19Q156 23 161 22Q156 28 165 24Q173 29 170 22Q177 21 175 16Q173 10 165 20Z"/>
+  <path d="M165 24v-5l-2-3m2 3 2-4" fill="none"/>
+ </g>
+ <g stroke="#643e2b" stroke-width="2.3" fill="#fffdf3">
+  <g fill="#f6c696">
+   <path d="M109 46L108 58Q109 62 116 60L118 47M122 47L123 58Q126 62 131 59L131 46"/>
+   <path d="M99 46L98 59Q100 64 107 61L110 46M134 46L136 60Q140 64 145 60L143 44" fill="#ffe0b4"/>
+   <path fill="#8b5331" d="M99 58h8l-1 3q-8 2-7-3M136 58h8v3q-7 2-8-3"/>
+  </g>
+  <g class="breathe">
+   <path class="wag" d="M143 32Q144 22 151 23Q160 22 158 30Q159 37 147 38Z"/>
+   <path d="M92 32Q89 23 101 21Q105 12 116 17Q123 10 132 18Q144 15 145 25Q155 30 149 38Q153 48 142 50Q139 57 130 53Q121 60 115 54Q104 58 100 50Q87 51 92 41Z"/>
+   <path fill="#f6e7ce" stroke="none" d="M101 46Q131 53 147 33Q149 35 146 38Q150 45 140 48Q138 54 130 50Q122 57 115 51Q104 55 101 46Z"/>
+   <path fill="none" stroke="#e7cead" stroke-width="1.8" d="M126 27q5-6 9 0q2 6-4 5"/>
+   <path fill="#ff9351" d="M101 23Q114 27 112 39L125 44L119 47L120 51L108 45L99 50L94 42Z" stroke-width="1.9"/>
+   <g class="bell"><circle cx="103" cy="50" r="4" fill="#ffca33" stroke-width="1.6"/><path d="M103 52v2" stroke-width="1.4"/></g>
+  </g>
+  <g fill="#84be4f" stroke="#568b3c" stroke-width="1.5">
+   <path d="M62 62Q60 55 55 54Q63 53 66 62M71 62Q74 57 80 57L74 63"/>
+   <path class="blade" d="M67 63Q65 53 60 49Q67 48 69 57Q70 48 76 46Q73 52 72 62Z"/>
+  </g>
+  <g class="head">
+   <path d="M65 28Q58 23 65 16Q62 7 73 8Q79 1 86 6Q96 2 99 11Q108 9 108 19Q116 24 110 30Q113 39 104 41Q101 49 93 46Q88 52 80 47Q68 49 68 41Q58 36 65 28Z"/>
+   <path fill="#ffdaac" d="M70 27Q58 21 57 29Q58 37 70 33Z"/>
+   <path class="ear" fill="#ffdaac" d="M102 26Q116 21 117 29Q116 37 104 33Z"/>
+   <path fill="#ffdfb3" d="M69 24Q72 28 78 24Q83 29 89 24Q95 28 99 24Q108 37 94 43Q75 50 67 39Q62 32 69 24Z"/>
+   <path fill="none" stroke-width="1.65" d="M81 15q1-5 6-3q3 3-1 4"/>
+   <path fill="#f7b16d" stroke-width="2" d="M71 16C63 9 55 18 60 24C64 30 72 26 70 21Q68 17 65 21M100 14C109 9 116 19 110 25C103 31 94 24 98 18Q102 14 105 19Q106 23 102 22"/>
+   <g stroke="none" fill="#fd9984"><ellipse cx="71" cy="36" rx="3.9" ry="2.1"/><ellipse cx="94" cy="36" rx="4.4" ry="2.1"/></g>
+   <g class="eyes" fill="#583428" stroke="none"><ellipse cx="74" cy="31.7" rx="2.1" ry="2.9"/><ellipse cx="90" cy="31.7" rx="2.1" ry="2.9"/></g>
+   <path class="lids" d="M71 33q3-4 6 0m10 0q3-4 6 0" fill="none" stroke-width="1.9"/>
+   <path d="M79 35q1.5 1.5 3 0" stroke-width="1.7" fill="none"/>
+   <g class="jaw">
+    <path d="M77 39q3 3 7 0" fill="none" stroke-width="1.8"/>
+    <path class="bite" d="M81 40Q73 40 65 35Q74 33 78 38Q69 36 62 42Q72 44 81 40Z" stroke="#568b3c" fill="#9ad04c" stroke-width="1.55"/>
+   </g>
+  </g>
+ </g>
+ <path fill="#90c955" stroke="#5e9541" stroke-width="1.5" d="M64 64Q57 63 55 57Q62 57 65 62Q65 57 71 55Q70 61 67 64"/>
+ <path class="heart" d="M48 29C35 22 44 15 48 21C52 15 61 22 48 29" fill="#ff8b7a" stroke="#cd6054" stroke-width="1.25"/>
+ <path d="M157 62q1-7 4-11m-3 10q-2-7-6-6" fill="none" stroke="#689d43" stroke-width="2.2"/>
+ <path fill="#ffab93" stroke="#d7745c" stroke-width="1.15" d="M160 49C162 42 167 46 165 50C171 53 165 57 162 54C159 60 155 55 157 52C152 50 156 45 160 49Z"/>
+ <circle cx="161" cy="51" r="2" fill="#ffe471"/>
+</g></svg>

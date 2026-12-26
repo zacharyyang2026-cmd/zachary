@@ -9,6 +9,7 @@ let js=('const demoPhotos='+JSON.stringify(photos)+';\n'+read(assets+'weights.js
  .replace('const art=c=>','const demoPics='+JSON.stringify(['education','health','life'].map(svg))+';const art=c=>')
  .replace('${pics[c]}.svg','${demoPics[c]}')
  .replaceAll('sheep.svg',svg('sheep'))
+ .replaceAll('grazing.svg',svg('grazing'))
  .replace('rel="noopener"','target="_blank" rel="noopener"')
 let app=read(assets+'index.html').replace('<script src="scenes.js"></script>','').replace('<script src="album.js"></script>','').replace('sheep.svg',svg('sheep')).replace('<link rel="stylesheet" href="app.css">',()=>'<style>'+css+'</style>').replace('<script src="app.js"></script>',()=>'<script>'+js+'\n'+read('demo/sample.js').replaceAll('sheep.svg',svg('sheep'))+'</script>')
 let script='const embedded='+JSON.stringify(app).replaceAll('<','\\u003c')+';\n'+read('demo/controls.js')

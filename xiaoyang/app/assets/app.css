@@ -60,7 +60,12 @@ form>label input,textarea{display:block;width:100%;appearance:none;resize:vertic
 .sceneTopics svg,.topicField svg{width:68%}
 .sceneTopics .picked,.topicField .picked{font-weight:700;color:#067b62}
 .sceneTopics .picked span,.topicField .picked span{transform:rotate(-6deg);box-shadow:0 0 0 2px white,0 0 0 4px #25a487,0 4px 8px #09625321}
-.photoCount{margin:18px 0 6px;color:#856b4d;font-size:13px;gap:7px}
+.photoCount{margin:5px 0 0;color:#856b4d;font-size:13px;gap:6px}
+.pasture{display:flex;align-items:center;justify-content:center;flex:1 1 0;min-width:0;height:clamp(52px,15vw,68px);pointer-events:none;user-select:none}
+.pasture img{width:100%;height:100%;object-fit:contain}
+.photoCount .timeChoice{min-width:0;flex-shrink:0;max-width:calc(100% - 91px);overflow-wrap:anywhere}
+.photoCount .timeChoice svg{flex:none}
+.timeRange{font-size:11.5px;line-height:1.3;font-variant-numeric:tabular-nums;white-space:nowrap}
 .photoCount>span{white-space:nowrap}
 .timeChoice{gap:7px;background:#fffef9;border:1px solid #e9dfce;border-radius:15px;padding:7px 11px;color:#62553f;font-size:13px}
 .monthLabel{display:flex;align-items:baseline;gap:8px;color:#927c5a;margin:4px 0 16px;font-size:13px;letter-spacing:1px}

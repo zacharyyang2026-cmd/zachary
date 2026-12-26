@@ -5,7 +5,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   const p=await browser.newPage({viewport:{width:390,height:844},locale:'zh-CN',isMobile:true});
   p.setDefaultTimeout(3500);
   await p.addInitScript(()=>{
-   window.Lamb={read:()=>'',installedVersion:()=>'1.5.0',update:(op,v)=>{
+   window.Lamb={read:()=>'',installedVersion:()=>'1.5.1',update:(op,v)=>{
     window.lastOp=op;
     const states={check:'available\n1.6.0\n2027-01-03\n测试更新',download:'ready\n1.6.0',install:'permission\n需确认',permission:'opened\n安装确认'};
     if(states[op])window.updateResult(states[op]);
@@ -19,7 +19,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   assert.match(await p.innerText('.sheet'),/安装确认/);
   await tap('updates');assert.match(await p.innerText('.sheet'),/2026-12-26/);
   assert.doesNotMatch(await p.innerText('.sheet'),/令牌|更新码|GitHub|登录/);
-  await p.evaluate(()=>updateResult('current\n1.5.0'));assert.match(await p.innerText('.sheet'),/最新版本/);
+  await p.evaluate(()=>updateResult('current\n1.5.1'));assert.match(await p.innerText('.sheet'),/最新版本/);
   console.log('PASS simulated Android bridge, update UI states');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

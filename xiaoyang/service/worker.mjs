@@ -48,7 +48,7 @@ export default {async fetch(req,env){
  if(!['/v1/check','/v1/download'].includes(path)||Number(req.headers.get('Content-Length'))>1024)return deny();
  const {version,time,nonce,proof}=await req.json();
  if(!Number.isSafeInteger(version)||!Number.isSafeInteger(time)||Math.abs(Date.now()-time)>600000||!/^[a-f0-9]{32}$/.test(nonce)||typeof proof!=='string'||proof.length!==44)return deny();
- if(staged&&[4,5,staged.versionCode].includes(version)){
+ if(staged&&version>=4&&version<=staged.versionCode){
    try{await seedBucket(env,bucket)}catch(e){console.error('Unable to stage the signed release')}
  }
  const k=await bucket.get('readers/'+version);
@@ -61,7 +61,9 @@ export default {async fetch(req,env){
    return bytes;
  }
  let meta=seeds[0]?.info,secret;
- if(!k){
+ // Previously staged installations may predate the first write to R2.
+ if(!k&&env['XY_READER_'+version])secret=unpack(env['XY_READER_'+version]);
+ if(!k&&!secret){
    const reader=seeds.find(s=>s.info.versionCode===version);
    if(!reader)return deny();
    secret=await sha(await new Blob(['xiaoyang-reader-v1:',await packageBytes(reader)]).arrayBuffer());

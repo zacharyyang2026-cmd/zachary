@@ -312,7 +312,7 @@ function stats(){
  return `${page==='stats'?tabs(['全部',...cats],cat,'choose'):''}${monthNav()}
  <div class="box totals">${sumBox(monthly(month))}</div>${graph()}${list()}`;
 }
-const appVersion=native&&native.installedVersion?native.installedVersion():'1.5.0';
+const appVersion=native&&native.installedVersion?native.installedVersion():'1.5.1';
 const releaseDate='2026-12-26';
 function updateMenu(){
  const demo=!native||!native.update;

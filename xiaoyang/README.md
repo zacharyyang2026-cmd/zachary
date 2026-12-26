@@ -2,7 +2,7 @@
 
 <!-- latest -->
 
-[下载小羊足迹 v1.5.0 · 2026-12-26](https://github.com/zacharyyang2026-cmd/zachary/raw/refs/heads/main/xiaoyang/releases/xiaoyang-1.5.0-2026-12-26.apk)
+[下载小羊足迹 v1.5.1 · 2026-12-26](https://github.com/zacharyyang2026-cmd/zachary/raw/refs/heads/main/xiaoyang/releases/xiaoyang-1.5.1-2026-12-26.apk)
 
 <!-- /latest -->
 
@@ -25,6 +25,10 @@
 ## 版本记录
 
 <!-- history -->
+
+### v1.5.1 · 2026-12-26 · versionCode 7
+
+成长相册的时间筛选与照片数量之间新增小羊吃草动画，小羊会低头咬草、抬头咀嚼、眨眼和摇尾巴。跨日期筛选改为两行显示，适配窄屏。支持系统的减少动态效果设置。
 
 ### v1.5.0 · 2026-12-26 · versionCode 6
 
