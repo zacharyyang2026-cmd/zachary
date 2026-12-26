@@ -129,4 +129,19 @@ form>label input,textarea{display:block;width:100%;appearance:none;resize:vertic
 .negativeStrip .selected{opacity:1;box-shadow:0 0 0 2px #ffe586}
 @media(max-width:355px){.savePic{padding:8px 9px;font-size:13px}.album .title h1{font-size:18px}.picLabel b{font-size:13px}.timeChoice{font-size:12px;padding:6px 8px}.sceneTopics button{font-size:12px}.photoGrid{gap:17px 11px}}
 @media(prefers-reduced-motion:reduce){.photoTile{animation:none}}
+.autoOption,.downloadCard{width:100%;border-radius:18px;padding:15px 14px;text-align:left;background:#eff8f4;margin:12px 0 5px}
+.autoOption,.downloadCard>div{display:flex;align-items:center;justify-content:space-between;gap:9px}
+.autoOption small{display:block;font-size:12px;margin-top:4px;color:#53746a}
+.autoOption i{width:46px;height:27px;border-radius:20px;background:#b7c9c5;flex-shrink:0;padding:3px;transition:background .2s}
+.autoOption i:before{content:"";display:block;background:white;width:21px;height:21px;border-radius:50%;box-shadow:0 1px 4px #21463c38;transition:transform .2s}
+.autoOption[aria-checked=true] i{background:var(--green)}
+.autoOption[aria-checked=true] i:before{transform:translateX(19px)}
+.downloadCard{font-variant-numeric:tabular-nums;padding:18px 16px;background:linear-gradient(110deg,#e3f8ef,#f3faf5)}
+.downloadCard strong{font-size:19px;color:var(--green)}
+.downloadCard .downloadTrack{height:10px;border-radius:9px;background:#cce9df;overflow:hidden;margin:13px 0 9px}
+.downloadTrack i{height:100%;background:linear-gradient(90deg,#1bb890,#0c957c);border-radius:9px;transition:width .15s}
+.downloadCard>div:last-child{font-size:12px;color:#466c61;flex-wrap:wrap}
+#downloadSpeed{color:var(--green);font-weight:600}
+@media(prefers-reduced-motion:reduce){.autoOption i,.autoOption i:before,.downloadTrack i{transition:none}}
+
 

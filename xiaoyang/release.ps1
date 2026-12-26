@@ -54,7 +54,7 @@ if($LASTEXITCODE -ne 0){throw 'Cannot build preview'}
 Copy-Item 'dist/小羊足迹-电脑验收演示.html' releases/preview.html -Force
 Copy-Item $apk "releases/$file" -Force
 Copy-Item $apk "dist/小羊足迹-v$ver-$ReleaseDate.apk" -Force
-$info=[ordered]@{packageName='cn.xiaoyang.footprints';versionName=$ver;versionCode=$code;releaseDate=$ReleaseDate;file=$file;sha256=(Get-FileHash $apk).Hash.ToLowerInvariant();notes=$Notes.Trim()}
+$info=[ordered]@{packageName='cn.xiaoyang.footprints';versionName=$ver;versionCode=$code;releaseDate=$ReleaseDate;file=$file;size=(Get-Item $apk).Length;sha256=(Get-FileHash $apk).Hash.ToLowerInvariant();notes=$Notes.Trim()}
 [IO.File]::WriteAllText((Join-Path $PSScriptRoot $meta),($info | ConvertTo-Json),$utf8)
 $doc=Join-Path $PSScriptRoot 'README.md'
 $text=[IO.File]::ReadAllText($doc)

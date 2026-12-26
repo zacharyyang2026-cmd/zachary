@@ -312,58 +312,140 @@ function stats(){
  return `${page==='stats'?tabs(['全部',...cats],cat,'choose'):''}${monthNav()}
  <div class="box totals">${sumBox(monthly(month))}</div>${graph()}${list()}`;
 }
-const appVersion=native&&native.installedVersion?native.installedVersion():'1.6.1';
+const appVersion=native&&native.installedVersion?native.installedVersion():'1.6.2';
 const releaseDate='2026-12-26';
-let suggestedVersion='';
+let suggestedVersion='',readyUpdate='',pendingNotice='',transfer=null,speedTimer;
+const canConfigure=!!(native&&native.autoDownload&&native.setAutoDownload);
+let autoDownload=canConfigure&&native.autoDownload();
+let launchTimer;
 function checkAtLaunch(){
- if(!native||!native.update||!native.canAutoUpdate||!native.canAutoUpdate()||readError||document.hidden||linkMode||busy||joining||dialog||page!=='home')return;
+ if(!native||!native.update||!native.canAutoUpdate||!native.canAutoUpdate()||readError||linkMode||joining||transfer||readyUpdate)return;
  native.update('auto','');
 }
+function updateLabel(){
+ if(transfer)return '下载中 '+transfer.percent;
+ if(readyUpdate)return '待安装 v'+esc(suggestedVersion);
+ return suggestedVersion?'发现新版 v'+esc(suggestedVersion):'v'+esc(appVersion)+' · '+releaseDate;
+}
+function refreshVersion(){
+ const field=$('.updateRow small');
+ if(field)field.innerHTML=updateLabel();
+}
+function transferCard(){
+ return '<div class="downloadCard"><div><b id="transferTitle"></b><strong id="percent"></strong></div>'+
+ '<div class="downloadTrack" role="progressbar" aria-label="下载进度" aria-valuemin="0" aria-valuemax="100"><i></i></div>'+
+ '<div><span id="downloadBytes"></span><span id="downloadSpeed"></span></div></div>';
+}
+function bytes(n){
+ if(n<1024)return Math.round(n)+' B';
+ return n<1048576?(n/1024).toFixed(1)+' KB':(n/1048576).toFixed(2)+' MB';
+}
+function paintTransfer(){
+ refreshVersion();
+ if(!transfer||!$('#transferTitle'))return;
+ const {version,done,total,speed,percent}=transfer;
+ $('#transferTitle').textContent=(done&&done===total?'正在校验':'正在下载')+' v'+version;
+ $('#percent').textContent=percent;
+ $('#downloadBytes').textContent=bytes(done)+(total?' / '+bytes(total):'');
+ $('#downloadSpeed').textContent=done?bytes(speed)+'/s':'正在连接…';
+ const track=$('.downloadTrack');
+ track.firstElementChild.style.width=percent||'0%';
+ if(percent)track.setAttribute('aria-valuenow',parseInt(percent));
+}
+window.downloadProgress=message=>{
+ const [version,d,t,s]=message.split('\n'),done=+d,total=Math.max(0,+t);
+ readyUpdate=pendingNotice='';suggestedVersion=version;
+ transfer={version,done,total,speed:+s,percent:total?Math.min(100,Math.floor(100*done/total))+'%':''};
+ if(dialog==='updates'&&!$('#transferTitle'))updateMenu();
+ if(dialog==='updateStatus'&&!$('#transferTitle'))sheet('updateStatus','下载新版本',transferCard()+'<p class="notice">关闭面板后仍会继续下载，完成后会提醒你。</p>'+btn('close','继续使用小羊足迹','link full'));
+ paintTransfer();
+ clearTimeout(speedTimer);
+ speedTimer=setTimeout(()=>{if(transfer){transfer.speed=0;paintTransfer()}},1800);
+};
 function updateMenu(){
  const demo=!native||!native.update;
  sheet('updates','版本更新','<div class="versionHead"><img src="sheep.svg" width="70" alt=""><b>小羊足迹</b><small>当前版本 v'+esc(appVersion)+' · '+releaseDate+'</small></div>'+
  (demo?'<p class="notice">电脑演示仅供预览，安装更新请使用安卓手机。</p>':'')+
- btn('upgrade:check',suggestedVersion?'查看新版 v'+esc(suggestedVersion):'检查更新','primary')+
- '<p class="notice">启动时自动检查版本，确认后才下载安装包。支持 Wi-Fi 和手机流量。安装前会自动备份，请勿卸载。</p>'+
- btn('upgrade:pick',ic('save')+'<span class="grow">选择本地安装包</span>'+arrow,'row')+
+ (transfer?transferCard():readyUpdate?btn('upgrade:ready','安装已下载的 v'+esc(suggestedVersion),'primary')+btn('upgrade:check','检查其他新版本','link full'):btn('upgrade:check',suggestedVersion?'查看新版 v'+esc(suggestedVersion):'检查更新','primary'))+
+ '<button class="autoOption" data-a="upgrade:toggle" role="switch" aria-label="自动下载新版本" aria-checked="'+autoDownload+'"><span><b>自动下载新版本</b><small>启动时通过 Wi-Fi 或手机流量下载</small></span><i></i></button>'+
+ '<p class="notice">下载完成后提醒你，确认后才会备份并安装。</p>'+
+ (transfer?'':btn('upgrade:pick',ic('save')+'<span class="grow">选择本地安装包</span>'+arrow,'row'))+
  (native&&native.hasSnapshot&&native.hasSnapshot()?btn('recover',ic('upload')+'<span class="grow">恢复升级前的备份</span>'+arrow,'row'):''));
+ paintTransfer();
 }
 function updateAction(op){
+ clearTimeout(launchTimer);
+ if(op==='toggle'){
+  autoDownload=!autoDownload;
+  $('.autoOption').setAttribute('aria-checked',String(autoDownload));
+  if(!canConfigure)return toast('电脑演示仅预览开关');
+  native.setAutoDownload(autoDownload);
+  if(autoDownload&&!transfer&&!readyUpdate)checkAtLaunch();
+  return toast(autoDownload?'已开启自动下载':transfer?'已关闭自动下载，本次下载将继续':'已关闭自动下载');
+ }
+ if(op==='ready'&&readyUpdate)return window.updateResult(readyUpdate);
  if(!native||!native.update)return toast('请在安卓手机上检查更新');
  if(['install','permission'].includes(op)&&linkMode)return toast('请先结束家庭共享再安装');
  native.update(op,'');
 }
+function showNotice(){
+ if(!pendingNotice||document.hidden||busy||joining||linkMode||readError)return;
+ if(!['updates','updateStatus'].includes(dialog)&&(dialog||!['home','mine'].includes(page)))return;
+ const message=pendingNotice;
+ pendingNotice='';
+ window.updateResult(message,true);
+}
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden)return;
+ if(readyUpdate&&!dialog)pendingNotice=readyUpdate;
+ showNotice();
+});
 window.autoUpdateResult=message=>{
- if(!message.startsWith('available\n'))return;
- suggestedVersion=message.split('\n')[1];
- if(!dialog&&!busy&&!joining&&!linkMode&&!document.hidden&&!readError&&page==='home'){
-  window.updateResult(message,true);
- }else if(page==='mine'&&!dialog)render();
+ const [state,line]=message.split('\n');
+ if(state==='error'){
+  transfer=null;refreshVersion();
+  if(dialog==='updates'||dialog==='updateStatus')window.updateResult(message);
+  return;
+ }
+ if(state!=='available'&&state!=='ready')return;
+ transfer=null;
+ suggestedVersion=line.split(' ')[0];
+ if(state==='ready')readyUpdate=message;
+ pendingNotice=message;
+ refreshVersion();showNotice();
+ if(state==='available')pendingNotice='';
 };
 window.updateResult=(message,automatic=false)=>{
  const [state,...lines]=message.split('\n'),info=esc(lines.join('\n'));
  const action=(op,s)=>btn('upgrade:'+op,s,'primary');
  const back=btn('updates','返回版本更新','link full');
+ if(state==='error'||state==='ready')transfer=null;
+ if(state==='ready'){readyUpdate=message;suggestedVersion=lines[0].split(' ')[0];pendingNotice=''}
+ if(state==='current'){suggestedVersion=readyUpdate=pendingNotice=''}
+ if(state==='available'){suggestedVersion=lines[0];readyUpdate=''}
+ refreshVersion();
  if(!automatic&&!['updates','updateStatus'].includes(dialog)&&state!=='permission'){
-  if(state!=='wait')toast('请打开「我的 → 版本更新」重新查看');
+  if(state==='ready'){pendingNotice=message;showNotice()}
+  else if(state!=='wait')toast('请打开「我的 → 版本更新」重新查看');
   return;
  }
  let title='版本更新',text=info,controls=back;
  switch(state){
   case 'wait':controls='';break;
-  case 'error':title='更新提示';controls=action('check','重新检查')+back;break;
-  case 'current':suggestedVersion='';title='已是最新版本';text='当前版本 v'+info+' · '+releaseDate;break;
-  case 'available':suggestedVersion=lines[0];title='发现新版 v'+esc(lines[0]);text='发布日期 '+esc(lines[1])+'\n\n'+esc(lines.slice(2).join('\n'));controls=action('download','下载新版本')+(automatic?btn('close','稍后再说','link full'):back);break;
-  case 'ready':title='新版已就绪';text='v'+info+' 已通过包名、版本和签名校验。安装将重启应用。';controls=action('install','备份并安装')+back;break;
+  case 'error':title='更新提示';readyUpdate='';refreshVersion();controls=action('check','重新检查')+back;break;
+  case 'current':title='已是最新版本';text='当前版本 v'+info+' · '+releaseDate;break;
+  case 'available':title='发现新版 v'+esc(lines[0]);text='发布日期 '+esc(lines[1])+'\n\n'+esc(lines.slice(2).join('\n'));controls=action('download','下载新版本')+(automatic?btn('close','稍后再说','link full'):back);break;
+  case 'ready':title='新版已下载';text='v'+esc(lines[0])+' 已通过校验。安装前会自动备份。'+(lines[1]?'\n\n'+esc(lines.slice(1).join('\n')):'');controls=action('install','备份并安装')+btn('close','稍后安装','link full');break;
   case 'permission':title='需要安装权限';controls=action('permission','前往安卓设置')+back;break;
   case 'opened':title='已打开系统安装程序';break;
  }
  sheet('updateStatus',title,'<p class="note">'+text+'</p>'+controls);
-};
+}
+;
 
 function mine(){
  return `<button data-a="profile" class="box row me"><img width="70" src="sheep.svg" alt=""><span class="grow"><b>${esc(db.name||'小宝贝')}</b><small>${db.birth?db.birth+' 出生':'设置昵称和生日'}</small></span>${ic('edit',20)}</button>
- ${familyBox()}${btn('updates',ic('upload')+'<b class="grow">版本更新</b><small>'+(suggestedVersion?'发现新版 v'+esc(suggestedVersion):'v'+esc(appVersion)+' · '+releaseDate)+'</small>'+arrow,'row box updateRow')}<div class="box menu">${[['calendar','cal','足迹日历'],['tips','bulb','育儿灵感'],['export','save','导出备份'],['import','upload','恢复备份']].map(([a,i,s])=>btn(a,ic(i)+`<span class="grow">${s}</span>`+arrow,'row')).join('')}</div>
+ ${familyBox()}${btn('updates',ic('upload')+'<b class="grow">版本更新</b><small>'+updateLabel()+'</small>'+arrow,'row box updateRow')}<div class="box menu">${[['calendar','cal','足迹日历'],['tips','bulb','育儿灵感'],['export','save','导出备份'],['import','upload','恢复备份']].map(([a,i,s])=>btn(a,ic(i)+`<span class="grow">${s}</span>`+arrow,'row')).join('')}</div>
  <p class="notice">${linkMode===2?'正在查看家人共享的档案':'档案保存在本机'}，共 ${db.items.length} 条足迹、${photos().length} 张照片。文字档案上限 32 MB，安卓版照片单独存放。有照片时手机会导出 ZIP 备份。卸载或清除应用数据前，请先导出备份。备份文件含有明文的家庭记录，请妥善保管。</p>`;
 }
 function render(animate=false){
@@ -380,12 +462,12 @@ function sheet(kind,title,html){
  dialog=kind;overlay.hidden=false;document.body.classList.add('locked');
  overlay.innerHTML=`<section class="sheet" role="dialog" aria-modal="true" aria-label="${title}"><div class="bar sheetTop"><h2>${title}</h2>${btn('close',ic('close'),'icon','关闭')}</div>${html}</section>`;
 }
-function closeSheet(){photoDraft=[];dialog='';overlay.hidden=true;overlay.innerHTML='';document.body.classList.remove('locked')}
+function closeSheet(){photoDraft=[];dialog='';overlay.hidden=true;overlay.innerHTML='';document.body.classList.remove('locked');if(pendingNotice)setTimeout(showNotice,0)}
 function go(p,c=-1){
  if(p==='album'){albumTopic='any';photoFilter={kind:'recent'};photoLimit=36}
  closeSheet();limit=50;page=p;cat=c;query=focusDay='';filter=-1;
  period=p==='category'||p==='stats'?month:'';
- render(true);
+ render(true);showNotice();
 }
 function edit(i){
  if(needRole)return showFamily();
@@ -549,6 +631,6 @@ document.addEventListener('click',async e=>{
  }
 });
 render();
-if(native&&native.canAutoUpdate)setTimeout(checkAtLaunch,1800);
+if(native&&native.canAutoUpdate)launchTimer=setTimeout(checkAtLaunch,600);
 if(readError)sheet('error','无法读取数据','为保留原记录，已暂停写入。请检查设备存储空间后重启。'+(native&&native.hasSnapshot&&native.hasSnapshot()?btn('recover','查看升级前的备份','primary'):''));
 

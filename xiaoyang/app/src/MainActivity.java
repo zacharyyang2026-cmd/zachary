@@ -202,6 +202,8 @@ public class MainActivity extends Activity {
         cb.setPrimaryClip(clip);
     }
     public class Device {
+        @JavascriptInterface public boolean autoDownload(){return updates.autoDownload();}
+        @JavascriptInterface public void setAutoDownload(boolean enabled){updates.setAutoDownload(enabled);}
         @JavascriptInterface public boolean canAutoUpdate(){return true;}
         @JavascriptInterface public String installedVersion(){return updates.version();}
         @JavascriptInterface public void update(String op,String value){

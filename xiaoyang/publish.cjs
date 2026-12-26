@@ -9,6 +9,7 @@ assert.match(m.versionName, /^\d+\.\d+\.\d+$/);
 assert.match(m.releaseDate, /^\d{4}-\d\d-\d\d$/);
 assert.equal(m.file, 'xiaoyang-' + m.versionName + '-' + m.releaseDate + '.apk');
 const apk = fs.readFileSync('releases/' + m.file);
+if(m.size!=null)assert.equal(m.size,apk.length);
 assert(apk.length <= 16*1024*1024 && json.length+384 <= 65536);
 assert.equal(crypto.createHash('sha256').update(apk).digest('hex'), m.sha256);
 const pub = fs.readFileSync('app/src/ReleaseChannel.java','utf8').match(/PUBLISHER="([^"]+)"/)[1];
