@@ -20,6 +20,6 @@ const {chromium}=require('playwright'),path=require('path'),assert=require('asse
  await p.evaluate(()=>{if(!commit({...db,items:[]}))throw Error('simulation');go('mine')});
  await p.click('[data-a=updates]');await p.click('[data-a=recover]');await p.click('[data-a=restore]');
  await p.reload();assert.equal(await state(),old);
- console.log('PASS v1.2.0 -> v1.3.0 persistent bridge simulation, 84 records, members, creators, 12 totals and snapshot recovery');
+ console.log('PASS v1.3.0 -> v1.4.0 persistent bridge simulation, 84 records, members, creators, 12 totals and snapshot recovery');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

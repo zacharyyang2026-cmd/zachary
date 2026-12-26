@@ -18,7 +18,8 @@ import java.util.concurrent.*;
 import org.json.JSONObject;
 
 public class MainActivity extends Activity {
-    private static final int EXPORT=1, IMPORT=2;
+    private static final int EXPORT=1, IMPORT=2, PICK_PHOTOS=3, EXPORT_ZIP=4;
+    private AlbumStore album;
     private final ExecutorService files=Executors.newSingleThreadExecutor();
     private WebView web;
     private Updates updates;
@@ -37,6 +38,8 @@ public class MainActivity extends Activity {
             if(d.getInt("version")!=1||d.getJSONArray("members").length()<1||!d.has("active")
                ||!d.has("name")||!d.has("birth")||!d.has("items"))return false;
             d.getJSONArray("items");
+            if(!d.has("photos")&&!AlbumStore.ids(new Device().read()).isEmpty())return false;
+            album.checkFiles(raw);
             return new Device().write(raw);
         }catch(Exception e){return false;}
     }
@@ -61,18 +64,21 @@ public class MainActivity extends Activity {
             if("host".equals(op)){
                 resetLink();
                 room=new FamilyLink(wifiAddress(),value,this::persistFamily);
+                room.media=album::share;
                 result=invitation=room.invite();
             }else if("join".equals(op)){
                 resetLink();
                 room=new FamilyLink(value,wifiAddress());
                 result=room.exchange("0\n");
+            }else if(op.matches("(remote|local)(Save|Full|Thumb)")){
+                result=album.operate(op,value,room);
             }else if("leave".equals(op)){
                 resetLink();result="ok";
             }else if("exchange".equals(op)&&room!=null){
                 result=room.exchange(value);
             }else throw new IOException();
         }catch(Exception e){
-            if(!"exchange".equals(op))resetLink();
+            if("join".equals(op)||"host".equals(op))resetLink();
             result="error";
         }
         if(disposed){resetLink();return;}
@@ -90,6 +96,7 @@ public class MainActivity extends Activity {
                 if(original.length==0)return false;
                 JSONObject data=new JSONObject(new String(original,StandardCharsets.UTF_8));
                 if(data.getInt("version")!=1||data.optJSONArray("items")==null)return false;
+                album.checkFiles(new String(original,StandardCharsets.UTF_8));
                 out=snapshot.startWrite();
                 out.write(original);
                 out.getFD().sync();
@@ -111,6 +118,7 @@ public class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        album=new AlbumStore(getFilesDir(),getCacheDir());
         updates=new Updates(this);
         store=new AtomicFile(new File(getFilesDir(),"diary.json"));
         snapshot=new AtomicFile(new File(getFilesDir(),"before-update.json"));
@@ -120,6 +128,14 @@ public class MainActivity extends Activity {
         if(!version.equals(preferences.getString("seen",""))&&snapshotForUpdate()){
             preferences.edit().putString("seen",version).apply();
         }
+        files.execute(()->{
+            synchronized(lock){
+                try{
+                    String prior=snapshot.getBaseFile().exists()?new String(snapshot.readFully(),StandardCharsets.UTF_8):"";
+                    album.cleanup(new Device().read(),prior);
+                }catch(Exception ignored){}
+            }
+        });
         FrameLayout root=new FrameLayout(this);
         root.setBackgroundColor(Color.rgb(200,241,234));
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
@@ -230,51 +246,64 @@ public class MainActivity extends Activity {
                 try{
                     String copy;
                     synchronized(lock){copy=new String(snapshot.readFully(),StandardCharsets.UTF_8);}
+                    album.checkFiles(copy);
                     invoke("receiveBackup",copy);
                 }catch(IOException e){notifyWeb("无法读取升级前的备份");}
             });
         }
-        @JavascriptInterface public void exportData(){runOnUiThread(()->choose(EXPORT));}
+        @JavascriptInterface public void pickPhotos(){runOnUiThread(()->choose(PICK_PHOTOS));}
+        @JavascriptInterface public void exportData(){
+            files.execute(()->{
+                try{
+                    int op=AlbumStore.ids(read()).isEmpty()?EXPORT:EXPORT_ZIP;
+                    runOnUiThread(()->choose(op));
+                }catch(Exception e){notifyWeb("无法读取档案");}
+            });
+        }
         @JavascriptInterface public void importData(){runOnUiThread(()->choose(IMPORT));}
     }
 
     private void choose(int op){
-        Intent i=new Intent(op==EXPORT?Intent.ACTION_CREATE_DOCUMENT:Intent.ACTION_OPEN_DOCUMENT);
+        boolean exporting=op==EXPORT||op==EXPORT_ZIP;
+        Intent i=new Intent(exporting?Intent.ACTION_CREATE_DOCUMENT:Intent.ACTION_OPEN_DOCUMENT);
         i.addCategory(Intent.CATEGORY_OPENABLE);
-        i.setType(op==EXPORT?"application/json":"*/*");
-        if(op==EXPORT)i.putExtra(Intent.EXTRA_TITLE,"小羊足迹-"+new SimpleDateFormat("yyyy-MM-dd",Locale.US).format(new Date())+".json");
+        i.setType(op==PICK_PHOTOS?"image/*":op==EXPORT_ZIP?"application/zip":op==EXPORT?"application/json":"*/*");
+        if(op==PICK_PHOTOS)i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true);
+        if(exporting)i.putExtra(Intent.EXTRA_TITLE,"小羊足迹-"+new SimpleDateFormat("yyyy-MM-dd",Locale.US).format(new Date())+(op==EXPORT_ZIP?".zip":".json"));
         try{startActivityForResult(i,op);}
         catch(Exception e){notifyWeb("未找到系统文件选择器");}
     }
     @Override protected void onActivityResult(int op,int result,Intent data){
         super.onActivityResult(op,result,data);
         if(op==Updates.PERMISSION){updates.permissionResult();return;}
-        if(result!=RESULT_OK||data==null||data.getData()==null)return;
+        if(result!=RESULT_OK||data==null)return;
+        if(op==PICK_PHOTOS){
+            notifyWeb("正在整理照片，请稍候");
+            files.execute(()->{
+                try{invoke("onPickedPhotos",album.pick(getContentResolver(),data));}
+                catch(Exception e){notifyWeb("无法读取照片，请重新选择");}
+            });
+            return;
+        }
+        if(data.getData()==null)return;
         Uri uri=data.getData();
         if(op==Updates.PICK){updates.picked(uri);return;}
         files.execute(()->{
             try{
-                if(op==EXPORT){
+                if(op==EXPORT||op==EXPORT_ZIP){
                     String raw=new Device().read();
                     if("!".equals(raw))throw new IOException();
                     if(raw.isEmpty())raw="{\"version\":1,\"name\":\"\",\"birth\":\"\",\"items\":[]}";
                     try(OutputStream o=getContentResolver().openOutputStream(uri,"wt")){
-                        o.write(raw.getBytes(StandardCharsets.UTF_8));
+                        album.backup(raw,o,op==EXPORT_ZIP);
                     }
                     notifyWeb("备份已导出");
                 }else if(op==IMPORT){
                     try(InputStream in=getContentResolver().openInputStream(uri)){
-                        ByteArrayOutputStream buf=new ByteArrayOutputStream();
-                        byte[] block=new byte[8192];
-                        int n;
-                        while((n=in.read(block))!=-1){
-                            if(buf.size()+n>SIZE_LIMIT){notifyWeb("备份文件不能超过 32 MB");return;}
-                            buf.write(block,0,n);
-                        }
-                        invoke("receiveBackup",buf.toString("UTF-8"));
+                        invoke("receiveBackup",album.restore(in,SIZE_LIMIT));
                     }
                 }
-            }catch(Exception e){notifyWeb("无法读写文件，请确认存储位置和可用空间");}
+            }catch(Exception e){notifyWeb("无法读写文件，请检查备份完整性和可用空间");}
         });
     }
 }

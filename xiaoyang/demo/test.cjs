@@ -14,7 +14,9 @@ try{
  await page.evaluate(async()=>{clearTimeout(clock);while(playing){advance();clearTimeout(clock);await Promise.resolve();await Promise.resolve()}});
  assert.deepEqual(await state(),[42,'home','']);
  const app=page.frameLocator('#app');
- for(let i=0;i<10;i++){await page.locator('.menu button').nth(i).click()}
+ for(let i=0;i<11;i++){await page.locator('.menu button').nth(i).click()}
+ assert.deepEqual(await state(),[42,'album','']);
+ await app.locator('.photoTile img').first().evaluate(el=>el.decode());
  await page.click('#fresh');
  assert.deepEqual(await state(),[0,'home','']);
  await app.locator('.create').click();await app.locator('[name=title]').fill('验收测试');await app.locator('form .primary').click();

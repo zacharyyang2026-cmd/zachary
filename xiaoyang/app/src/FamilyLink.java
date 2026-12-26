@@ -12,6 +12,8 @@ import javax.crypto.spec.*;
 // One temporary, private Wi-Fi room. Only its host persists the family diary.
 public final class FamilyLink implements Closeable {
     public interface Storage { boolean save(String json); }
+    interface Media {String handle(String request,String current)throws IOException;}
+    volatile Media media;
     static final int MAX=32*1024*1024;
     private static final SecureRandom RANDOM=new SecureRandom();
     private final Storage storage;
@@ -108,6 +110,7 @@ public final class FamilyLink implements Closeable {
     // A stale save never replaces a newer snapshot.
     private synchronized String apply(String request) throws IOException{
         if(closed)throw new IOException();
+        if(request.startsWith("photo")&&media!=null)return media.handle(request,current);
         int p=request.indexOf('\n');
         long expected=Long.parseLong(request.substring(0,p));
         String data=request.substring(p+1);

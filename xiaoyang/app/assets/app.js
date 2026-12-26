@@ -95,6 +95,7 @@ function family(d){
  if(d.members===undefined){d.members=[{id:'first',role:'家长',name:''}];d.active='first'}
  const valid=m=>m&&typeof m.id==='string'&&/^[a-z0-9_-]{1,48}$/i.test(m.id)&&typeof m.role==='string'&&m.role.trim()&&m.role.length<=10&&typeof m.name==='string'&&m.name.length<=12;
  if(!Array.isArray(d.members)||!d.members.every(valid)||!d.members.some(m=>m.id===d.active)||new Set(d.members.map(m=>m.id)).size!==d.members.length||d.items.some(i=>i.author!==undefined&&!valid(i.author)))throw Error('家庭信息不完整');
+ if(d.photos!==undefined&&(!Array.isArray(d.photos)||d.photos.some(p=>!p||typeof p.id!=='string'||!/^[a-f0-9]{64}$/.test(p.id)||!validDate(p.date)||!valid(p.author)||typeof p.note!=='string'||p.note.length>150||!Number.isSafeInteger(p.added)||p.added<=0||(!native&&(!p.preview||!/^data:image\/(jpeg|svg\+xml|png);base64,[a-zA-Z0-9+/=]+$/.test(p.preview))))||new Set(d.photos.map(p=>p.id)).size!==d.photos.length))throw Error('照片信息不完整');
  return d;
 }
 function me(){if(!db.members)family(db);return db.members.find(m=>m.id===db.active)}
@@ -117,7 +118,7 @@ function request(op,payload=''){
 function shareControls(){
  if(!native||!native.familyRequest)return '<p class="notice">电脑可切换成员体验共享账本。手机之间请在安卓版使用同一 Wi‑Fi 共享。</p>';
  if(linkMode)return '<div class="buttons">'+(linkMode===1?btn('invite','查看邀请','primary'):'')+btn('leave',linkMode===1?'结束共享':'退出共享','danger')+'</div>';
- return '<div class="buttons">'+btn('host','发起共享','primary')+btn('join','加入家庭','primary')+'</div><p class="notice">跨手机使用时，请连接同一 Wi‑Fi。加入者能查看和修改全部档案及记录。仅把邀请码交给信任的家人。</p>';
+ return '<div class="buttons">'+btn('host','发起共享','primary')+btn('join','加入家庭','primary')+'</div><p class="notice">跨手机使用时，请连接同一 Wi‑Fi。加入者能查看和修改全部档案、记录和相册。仅把邀请码交给信任的家人。</p>';
 }
 function inviteSheet(){
  sheet('invite','邀请家人','<p class="note">请家人在同一 Wi‑Fi 下打开「我的 → 家庭共享 → 加入家庭」，粘贴下方邀请码。</p><div class="code">'+esc(invite)+'</div>'+btn('copyCode','复制邀请码','primary')+'<p class="notice">请保持本机应用开启。持码人可读写所有记录，结束共享后邀请码失效。</p>'+btn('leave','结束共享','danger'));
@@ -266,7 +267,7 @@ function home(){
  ${btn('profile',ic(db.birth?'heart':'plus',15)+age()+arrow,'birthday')}</div>
  </header>
  <div class="wrap home">
- <section class="cards">${cats.map((s,c)=>btn('cat:'+c,art(c)+`<b>${s}${ic('right',15)}</b><small>${db.items.filter(i=>i.cat===c).length} 条记录</small>`,'c'+c)).join('')}</section>
+ <section class="cards">${cats.map((s,c)=>btn('cat:'+c,art(c)+`<b>${s}${ic('right',15)}</b><small>${db.items.filter(i=>i.cat===c).length} 条记录</small>`,'c'+c)).join('')}${albumEntry()}</section>
  <section class="box summary"><div class="bar"><h2>${ic('wallet',20)}${month===current()?'本月收支':'月度收支'}</h2>${btn('month',monthText(month)+ic('down',14),'month')}</div>
  ${btn('stats',sumBox(monthly(month)),'full','查看收支趋势')}</section>
  <div class="bar heading"><h2>最近足迹</h2>${btn('records','全部记录'+arrow,'link muted')}</div>
@@ -311,8 +312,8 @@ function stats(){
  return `${page==='stats'?tabs(['全部',...cats],cat,'choose'):''}${monthNav()}
  <div class="box totals">${sumBox(monthly(month))}</div>${graph()}${list()}`;
 }
-const appVersion=native&&native.installedVersion?native.installedVersion():'1.3.0';
-const releaseDate='2026-12-19';
+const appVersion=native&&native.installedVersion?native.installedVersion():'1.4.0';
+const releaseDate='2026-12-26';
 function updateMenu(){
  const demo=!native||!native.update;
  sheet('updates','版本更新','<div class="versionHead"><img src="sheep.svg" width="70" alt=""><b>小羊足迹</b><small>当前版本 v'+esc(appVersion)+' · '+releaseDate+'</small></div>'+
@@ -351,13 +352,14 @@ window.updateResult=message=>{
 function mine(){
  return `<button data-a="profile" class="box row me"><img width="70" src="sheep.svg" alt=""><span class="grow"><b>${esc(db.name||'小宝贝')}</b><small>${db.birth?db.birth+' 出生':'设置昵称和生日'}</small></span>${ic('edit',20)}</button>
  ${familyBox()}${btn('updates',ic('upload')+'<b class="grow">版本更新</b><small>v'+esc(appVersion)+' · '+releaseDate+'</small>'+arrow,'row box updateRow')}<div class="box menu">${[['calendar','cal','足迹日历'],['tips','bulb','育儿灵感'],['export','save','导出备份'],['import','upload','恢复备份']].map(([a,i,s])=>btn(a,ic(i)+`<span class="grow">${s}</span>`+arrow,'row')).join('')}</div>
- <p class="notice">${linkMode===2?'正在查看家人共享的档案':'档案保存在本机'}，共 ${db.items.length} 条，容量上限 32 MB。卸载或清除应用数据前，请先导出备份。备份文件含有明文的家庭记录，请妥善保管。</p>`;
+ <p class="notice">${linkMode===2?'正在查看家人共享的档案':'档案保存在本机'}，共 ${db.items.length} 条足迹、${photos().length} 张照片。文字档案上限 32 MB，安卓版照片单独存放。有照片时手机会导出 ZIP 备份。卸载或清除应用数据前，请先导出备份。备份文件含有明文的家庭记录，请妥善保管。</p>`;
 }
 function render(animate=false){
  const labels={records:'全部足迹',category:cats[cat],stats:'收支统计',mine:'我的'};
- main.innerHTML=page==='home'?home():`<div class="wrap sub"><div class="bar title">${btn('home',ic('left'),'icon','回到首页')}<h1>${page==='category'?art(cat):''}${labels[page]}</h1>${btn(page==='category'?'find':'calendar',ic(page==='category'?'search':'cal'),'icon',page==='category'?'搜索记录':'足迹日历')}</div>
+ main.innerHTML=page==='album'?albumPage():page==='home'?home():`<div class="wrap sub"><div class="bar title">${btn('home',ic('left'),'icon','回到首页')}<h1>${page==='category'?art(cat):''}${labels[page]}</h1>${btn(page==='category'?'find':'calendar',ic(page==='category'?'search':'cal'),'icon',page==='category'?'搜索记录':'足迹日历')}</div>
  ${page==='records'?tabs(['全部',...cats],cat,'choose')+list():page==='mine'?mine():stats()}</div>`;
- $('nav').innerHTML=[['home','首页'],['records','足迹'],['add','记录'],['stats','统计'],['mine','我的']].map(([k,s],i)=>btn(k,ic(['home','book','plus','chart','user'][i],i===2?32:23)+(i===2?'':s),i===2?'create':k===page?'active':'',s)).join('');
+ loadPictures(main);
+ $('nav').innerHTML=[['home','首页'],['records','足迹'],['add',page==='album'?'存照片':'记录'],['stats','统计'],['mine','我的']].map(([k,s],i)=>btn(k,ic(['home','book','plus','chart','user'][i],i===2?32:23)+(i===2?'':s),i===2?'create':k===page?'active':'',s)).join('');
  if(animate){window.scrollTo(0,0);main.animate([{opacity:.45,transform:'translateY(7px)'},{opacity:1,transform:'none'}],{duration:210,easing:'ease-out'})}
 }
 
@@ -365,8 +367,9 @@ function sheet(kind,title,html){
  dialog=kind;overlay.hidden=false;document.body.classList.add('locked');
  overlay.innerHTML=`<section class="sheet" role="dialog" aria-modal="true" aria-label="${title}"><div class="bar sheetTop"><h2>${title}</h2>${btn('close',ic('close'),'icon','关闭')}</div>${html}</section>`;
 }
-function closeSheet(){dialog='';overlay.hidden=true;overlay.innerHTML='';document.body.classList.remove('locked')}
+function closeSheet(){photoDraft=[];dialog='';overlay.hidden=true;overlay.innerHTML='';document.body.classList.remove('locked')}
 function go(p,c=-1){
+ if(p==='album'){photoFilter={kind:'recent'};photoLimit=36}
  closeSheet();limit=50;page=p;cat=c;query=focusDay='';filter=-1;
  period=p==='category'||p==='stats'?month:'';
  render(true);
@@ -428,7 +431,7 @@ function showTip(id){
 function restore(raw){
  try{
   pending=check(JSON.parse(raw));
-  sheet('restore','恢复备份',`<p class="note">将用备份中的档案和 ${pending.items.length} 条记录替换本机档案和 ${db.items.length} 条记录。此操作无法撤销。</p><div class="buttons">${btn('close','取消')+btn('restore','确认替换','danger')}</div>`);
+  sheet('restore','恢复备份',`<p class="note">将用备份中的档案和 ${pending.items.length} 条记录、${(pending.photos||[]).length} 张照片替换本机档案和 ${db.items.length} 条记录、${photos().length} 张照片。此操作无法撤销。</p><div class="buttons">${btn('close','取消')+btn('restore','确认替换','danger')}</div>`);
  }catch(e){toast('无法读取此备份，请选择小羊足迹导出的文件')}
 }
 window.receiveBackup=restore;
@@ -444,7 +447,7 @@ function setMonth(m){
 }
 function refresh(){render();closeSheet()}
 function back(){
- if(busy||joining)return true;
+ if(busy||joining||savingPhoto)return true;
  if(dialog){closeSheet();return true}
  if(page!=='home'){go('home');return true}
  return false
@@ -458,6 +461,7 @@ document.addEventListener('change',e=>{
 });
 document.addEventListener('submit',async e=>{
  e.preventDefault();const f={};new FormData(e.target).forEach((v,k)=>f[k]=v);
+ if(dialog.startsWith('pic'))return photoSubmit(f);
  if(dialog==='identity'||dialog==='newMember')return saveMember(f,dialog==='newMember');
  if(dialog==='join')return joinFamily(f.code);
  if(dialog==='profile'){
@@ -478,10 +482,12 @@ document.addEventListener('submit',async e=>{
  }
 });
 document.addEventListener('click',async e=>{
- if(e.target===overlay){if(!busy&&!joining)closeSheet();return}
+ if(e.target===overlay){if(!busy&&!joining&&!savingPhoto)closeSheet();return}
  const b=e.target.closest('[data-a]');if(!b)return;
  const [a,v]=b.dataset.a.split(':');
- if(busy||joining)return toast('请等待同步完成');
+ if(busy||joining||savingPhoto)return toast('请等待保存完成');
+ if(a==='album')return go('album');
+ if(a.startsWith('pic'))return photoAction(a,v);
  switch(a){
  case 'home':case 'mine':case 'stats':case 'records':go(a);break;
  case 'cat':go('category',+v);break;
@@ -490,7 +496,7 @@ document.addEventListener('click',async e=>{
  case 'choose':limit=50;cat=+v;render();break;
  case 'filter':limit=50;filter=+v;render();break;
  case 'close':closeSheet();break;
- case 'add':edit();break;
+ case 'add':if(page==='album')pickPhotos();else edit();break;
  case 'detail':detail(db.items.find(i=>i.id===+v));break;
  case 'edit':edit(selected);break;
  case 'remove':sheet('delete','删除足迹？',`<p class="note">“${esc(selected.title)}”将从记录和统计中移除，删除后无法撤销。</p><div class="buttons">${btn('close','取消')+btn('delete','确认删除','danger')}</div>`);break;

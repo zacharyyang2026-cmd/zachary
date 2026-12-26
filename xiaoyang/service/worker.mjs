@@ -36,28 +36,30 @@ export default {async fetch(req,env){
  const {version,time,nonce,proof}=await req.json();
  if(!Number.isSafeInteger(version)||!Number.isSafeInteger(time)||Math.abs(Date.now()-time)>600000||!/^[a-f0-9]{32}$/.test(nonce)||typeof proof!=='string'||proof.length!==44)return deny();
  const k=await bucket.get('readers/'+version);
- let bundled,meta,secret;
- if(env.XY_RELEASE){
-   const seed=JSON.parse(env.XY_RELEASE);
-   if(!k&&seed.versionCode===version){
-     const buf=unpack(Array.from({length:seed.parts},(_,i)=>env['XY_APK_'+i]).join(''));
-     if(hex(await sha(buf))!==seed.sha256)return deny();
-     secret=await sha(await new Blob(['xiaoyang-reader-v1:',buf]).arrayBuffer());
-     bundled=buf;
-   }
-   meta=seed;
+ const seeds=[['XY_RELEASE','XY_APK_'],['XY_NEXT','XY_NEW_']]
+   .filter(([name])=>env[name]).map(([name,prefix])=>({info:JSON.parse(env[name]),prefix}))
+   .sort((a,b)=>b.info.versionCode-a.info.versionCode);
+ async function packageBytes(seed){
+   const bytes=unpack(Array.from({length:seed.info.parts},(_,i)=>env[seed.prefix+i]).join(''));
+   if(hex(await sha(bytes))!==seed.info.sha256)throw Error('Release file mismatch');
+   return bytes;
  }
- if(!k&&!secret)return deny();
+ let meta=seeds[0]?.info,secret;
+ if(!k){
+   const reader=seeds.find(s=>s.info.versionCode===version);
+   if(!reader)return deny();
+   secret=await sha(await new Blob(['xiaoyang-reader-v1:',await packageBytes(reader)]).arrayBuffer());
+ }
  const key=await crypto.subtle.importKey('raw',(secret||await k.arrayBuffer()),{name:'HMAC',hash:'SHA-256'},false,['verify']);
  if(!await crypto.subtle.verify('HMAC',key,unpack(proof),utf([path,version,time,nonce].join('\n'))))return deny();
  const active=await bucket.get('current');
  if(active){
    const remote=await active.json();
-   if(!meta||remote.versionCode>meta.versionCode){meta=remote;bundled=null;}
+   if(!meta||remote.versionCode>meta.versionCode){meta=remote;}
  }
  if(!meta)return deny();
  if(path==='/v1/check')return response(JSON.stringify(meta),200,'application/json; charset=utf-8');
- if(bundled)return response(bundled,200,'application/vnd.android.package-archive');
+ if(meta===seeds[0]?.info)return response(await packageBytes(seeds[0]),200,'application/vnd.android.package-archive');
  const file=await bucket.get('packages/'+meta.sha256);
  return response(file.body,200,'application/vnd.android.package-archive');
  }catch(e){return deny()}
