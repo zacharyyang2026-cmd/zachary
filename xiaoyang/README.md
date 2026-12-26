@@ -2,7 +2,7 @@
 
 <!-- latest -->
 
-[下载小羊足迹 v1.6.0 · 2026-12-26](https://github.com/zacharyyang2026-cmd/zachary/raw/refs/heads/main/xiaoyang/releases/xiaoyang-1.6.0-2026-12-26.apk)
+[下载小羊足迹 v1.6.1 · 2026-12-26](https://github.com/zacharyyang2026-cmd/zachary/raw/refs/heads/main/xiaoyang/releases/xiaoyang-1.6.1-2026-12-26.apk)
 
 <!-- /latest -->
 
@@ -27,6 +27,10 @@
 ## 版本记录
 
 <!-- history -->
+
+### v1.6.1 · 2026-12-26 · versionCode 10
+
+本版用于验证从 v1.6.0 在线升级，功能和数据格式保持不变。请先结束家庭共享，点击「下载新版本」和「备份并安装」。更新后可在「我的」确认版本为 v1.6.1，并核对原有足迹和照片。
 
 ### v1.6.0 · 2026-12-26 · versionCode 9
 

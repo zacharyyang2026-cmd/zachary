@@ -1,9 +1,9 @@
 {
   "packageName": "cn.xiaoyang.footprints",
-  "versionName": "1.6.0",
-  "versionCode": 9,
+  "versionName": "1.6.1",
+  "versionCode": 10,
   "releaseDate": "2026-12-26",
-  "file": "xiaoyang-1.6.0-2026-12-26.apk",
-  "sha256": "119a02cbb7edba426d8ad826ad68442d4d4d6f5102df4d24e2937998402e68d9",
-  "notes": "启动后自动检查 GitHub 新版本，也可在「我的 → 版本更新」随时检查。支持 Wi-Fi 和移动网络，无需登录，确认后才下载。保留安装前备份，增加版本清单签名校验和备用下载地址。旧版请先手动覆盖安装本版一次，切勿卸载。"
+  "file": "xiaoyang-1.6.1-2026-12-26.apk",
+  "sha256": "580bc751e9efa2758f3b08c3cb31d6702372e2abb422d825baff6d59579e677a",
+  "notes": "本版用于验证从 v1.6.0 在线升级，功能和数据格式保持不变。请先结束家庭共享，点击「下载新版本」和「备份并安装」。更新后可在「我的」确认版本为 v1.6.1，并核对原有足迹和照片。"
 }
