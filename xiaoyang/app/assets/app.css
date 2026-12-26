@@ -50,7 +50,15 @@ form>label input,textarea{display:block;width:100%;appearance:none;resize:vertic
 
 /* Album — paper, ink and illustrated topic stamps. */
 .album{min-height:100vh;margin-bottom:-105px;padding-bottom:121px;color:#423f36;background:radial-gradient(#aa8d5724 .8px,transparent .95px) 0 0/14px 14px,linear-gradient(180deg,#fff6e6 0,#fffaf0 260px,#fcf6e9 100%)}
-.album .title{position:relative;margin:0 0 13px;height:48px}
+.albumPlay{position:relative;isolation:isolate}
+.album .title{position:relative;z-index:3;margin:0 0 35px;height:48px}
+.lambStage,.peekFeet{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;overflow:visible}
+.peekFeet{z-index:3}
+.sceneTopics button,.photoCount .timeChoice,.photoCount>span{position:relative;z-index:2}
+.sceneTopics button:active{transform:scale(.98)}
+.pasture picture{display:block;width:100%;height:100%;pointer-events:none}
+.pasture:active{transform:none}.pasture:disabled{opacity:1;cursor:default}
+@media(prefers-reduced-motion:reduce){.album .title{margin-bottom:13px}.pasture{cursor:default}}
 .album .title h1{position:absolute;left:50%;transform:translateX(-50%);font-size:20px;color:#473c30;letter-spacing:1px}
 .album .title .icon{height:37px;width:37px;border:1px solid #ede3d2;background:#fffef8}
 .savePic{border-radius:22px;padding:9px 13px 9px 10px;color:white;background:#148b72;box-shadow:0 3px 0 #096952;font-weight:bold;font-size:14px;gap:2px}
@@ -61,7 +69,7 @@ form>label input,textarea{display:block;width:100%;appearance:none;resize:vertic
 .sceneTopics .picked,.topicField .picked{font-weight:700;color:#067b62}
 .sceneTopics .picked span,.topicField .picked span{transform:rotate(-6deg);box-shadow:0 0 0 2px white,0 0 0 4px #25a487,0 4px 8px #09625321}
 .photoCount{margin:5px 0 0;color:#856b4d;font-size:13px;gap:6px}
-.pasture{display:flex;align-items:center;justify-content:center;flex:1 1 0;min-width:0;height:clamp(52px,15vw,68px);pointer-events:none;user-select:none}
+.pasture{display:flex;align-items:center;justify-content:center;flex:1 1 0;min-width:0;height:clamp(52px,15vw,68px);user-select:none}
 .pasture img{width:100%;height:100%;object-fit:contain}
 .photoCount .timeChoice{min-width:0;flex-shrink:0;max-width:calc(100% - 91px);overflow-wrap:anywhere}
 .photoCount .timeChoice svg{flex:none}

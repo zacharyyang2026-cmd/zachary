@@ -312,7 +312,7 @@ function stats(){
  return `${page==='stats'?tabs(['全部',...cats],cat,'choose'):''}${monthNav()}
  <div class="box totals">${sumBox(monthly(month))}</div>${graph()}${list()}`;
 }
-const appVersion=native&&native.installedVersion?native.installedVersion():'1.5.1';
+const appVersion=native&&native.installedVersion?native.installedVersion():'1.5.2';
 const releaseDate='2026-12-26';
 function updateMenu(){
  const demo=!native||!native.update;
@@ -358,6 +358,7 @@ function render(animate=false){
  const labels={records:'全部足迹',category:cats[cat],stats:'收支统计',mine:'我的'};
  main.innerHTML=page==='album'?albumPage():page==='home'?home():`<div class="wrap sub"><div class="bar title">${btn('home',ic('left'),'icon','回到首页')}<h1>${page==='category'?art(cat):''}${labels[page]}</h1>${btn(page==='category'?'find':'calendar',ic(page==='category'?'search':'cal'),'icon',page==='category'?'搜索记录':'足迹日历')}</div>
  ${page==='records'?tabs(['全部',...cats],cat,'choose')+list():page==='mine'?mine():stats()}</div>`;
+ mountLamb(main.querySelector('.albumPlay'));
  loadPictures(main);
  $('nav').innerHTML=[['home','首页'],['records','足迹'],['add',page==='album'?'存照片':'记录'],['stats','统计'],['mine','我的']].map(([k,s],i)=>btn(k,ic(['home','book','plus','chart','user'][i],i===2?32:23)+(i===2?'':s),i===2?'create':k===page?'active':'',s)).join('');
  if(animate){window.scrollTo(0,0);main.animate([{opacity:.45,transform:'translateY(7px)'},{opacity:1,transform:'none'}],{duration:210,easing:'ease-out'})}

@@ -84,10 +84,10 @@ function albumPage(){
  const grid=Array.from(groups,([m,rows])=>`<section class="albumMonth">
  <div class="monthLabel"><strong>${+m.slice(5)}<em>月</em></strong><span>${m.slice(0,4)}</span><i></i></div>
  <div class="photoGrid">${rows.map((p,i)=>photoTile(p,(i===0&&rows.length!==2)||(i===rows.length-1&&rows.length%2===0&&rows.length!==2))).join('')}</div></section>`).join('');
- return `<div class="wrap sub album">
+ return `<div class="wrap sub album"><div class="albumPlay">${playArt}
  <div class="bar title">${btn('home',ic('left'),'icon','回到首页')}<h1>成长相册</h1>${btn('picAdd',ic('plus',18)+'存照片','savePic','添加照片')}</div>
  <div class="sceneTopics">${Object.keys(topics).map(k=>topicChoice(k,albumTopic,'picTopic')).join('')}</div>
- <div class="bar photoCount">${timeButton()}<picture class="pasture" aria-hidden="true"><source media="(prefers-reduced-motion: reduce)" srcset="grazing.svg#still"><img src="grazing.svg" alt="" draggable="false"></picture><span>${albumTopic==='any'?'':topics[albumTopic][0]+' · '}${list.length} 张</span></div>
+ <div class="bar photoCount">${timeButton()}<button type="button" class="pasture" data-a="picPlay" aria-label="和小羊捉迷藏"><picture><source media="(prefers-reduced-motion: reduce)" srcset="grazing.svg#still"><img src="grazing.svg" alt="" draggable="false"></picture></button><span>${albumTopic==='any'?'':topics[albumTopic][0]+' · '}${list.length} 张</span></div></div>
  ${list.length?grid+(list.length>photoLimit?btn('picMore','加载更多','primary'):''):`<section class="photoEmpty">${cameraArt}<h2>${photos().length?'这里还没有照片':'第一张照片，从这里开始'}</h2><p>${photos().length?'换个分类或时间段看看':'从手机相册选取，存下宝宝的成长瞬间'}</p>${photos().length?btn('picReset','查看全部 '+photos().length+' 张','link'):btn('picAdd','选择照片','link')}</section>`}</div>`
 }
 function chooseTime(){
@@ -331,7 +331,8 @@ async function photoAction(a,v,button){
  const p=photos().find(x=>x.id===viewing);
  switch(a){
  case 'picTime':return chooseTime();
- case 'picTopic':albumTopic=v;return changePhotos(photoFilter);
+ case 'picPlay':if(lambPlayer)lambPlayer.play(-1);return;
+ case 'picTopic':if(lambPlayer)lambPlayer.play(Object.keys(topics).indexOf(v));albumTopic=v;return changePhotos(photoFilter);
  case 'picReset':albumTopic='any';return changePhotos({kind:'all'});
  case 'picChoose':{
   const block=button.closest('.topicField');block.dataset.pinned='yes';setTopicChoice(block,v,'已手动选择');return
