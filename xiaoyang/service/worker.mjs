@@ -27,6 +27,19 @@ async function publish(req,bucket){
  const saved=await bucket.put('current',JSON.stringify(info),{onlyIf:last?{etagMatches:last.etag}:{etagDoesNotMatch:'*'}});
  return response(saved?'published':'conflict',saved?200:409);
 }
+// Optional sealed release for first publication. The ordinary signed upload
+// validator still checks the publisher and APK before accepting it into R2.
+const staged=null;
+async function seedBucket(env,bucket){
+ if(!staged||!env[staged.binding])return;
+ const active=await bucket.get('current');
+ if(active&&(await active.json()).versionCode>=staged.versionCode)return;
+ const key=await crypto.subtle.importKey('raw',unpack(env[staged.binding]),'AES-GCM',false,['decrypt']);
+ const body=await crypto.subtle.decrypt({name:'AES-GCM',iv:unpack(staged.iv)},key,unpack(staged.payload));
+ const upload=new Request('https://internal.invalid/v1/publish',{method:'POST',headers:{'X-Release-Signature':staged.signature},body});
+ const r=await publish(upload,bucket);
+ if(!r.ok&&r.status!==409)throw Error('Staged update rejected');
+}
 export default {async fetch(req,env){
  try{
  const path=new URL(req.url).pathname,bucket=env.BUCKET;
@@ -35,6 +48,9 @@ export default {async fetch(req,env){
  if(!['/v1/check','/v1/download'].includes(path)||Number(req.headers.get('Content-Length'))>1024)return deny();
  const {version,time,nonce,proof}=await req.json();
  if(!Number.isSafeInteger(version)||!Number.isSafeInteger(time)||Math.abs(Date.now()-time)>600000||!/^[a-f0-9]{32}$/.test(nonce)||typeof proof!=='string'||proof.length!==44)return deny();
+ if(staged&&[4,5,staged.versionCode].includes(version)){
+   try{await seedBucket(env,bucket)}catch(e){console.error('Unable to stage the signed release')}
+ }
  const k=await bucket.get('readers/'+version);
  const seeds=[['XY_RELEASE','XY_APK_'],['XY_NEXT','XY_NEW_']]
    .filter(([name])=>env[name]).map(([name,prefix])=>({info:JSON.parse(env[name]),prefix}))

@@ -82,7 +82,7 @@ if(Test-Path $prior){
   $last=Get-Content -Raw $prior -Encoding UTF8 | ConvertFrom-Json
   if($last.versionCode -ge $code -or (Test-Path (Join-Path $dest "releases/$file"))){throw 'This release is not newer than the published version.'}
 }
-$paths=@('app/AndroidManifest.xml','app/src/*.java','app/assets/*.html','app/assets/*.js','app/assets/*.css','app/assets/*.svg','app/res/drawable/icon.png','demo/*.cjs','demo/*.html','demo/*.js','tests/*.cjs','tests/*.java','tests/*.mjs','service/*.mjs','publish.cjs','test.cjs','verify-apk.cjs','make-icon.cjs','README.md','.gitignore','build.ps1','release.ps1',$meta,"releases/$file",'releases/preview.html')
+$paths=@('app/AndroidManifest.xml','app/src/*.java','app/assets/*.html','app/assets/*.js','app/assets/*.css','app/assets/*.svg','app/assets/*.txt','tools/pack-scenes.cjs','demo/moment-*.jpg','app/res/drawable/icon.png','demo/*.cjs','demo/*.html','demo/*.js','tests/*.cjs','tests/*.java','tests/*.mjs','service/*.mjs','publish.cjs','test.cjs','verify-apk.cjs','make-icon.cjs','README.md','.gitignore','build.ps1','release.ps1',$meta,"releases/$file",'releases/preview.html')
 foreach($f in (Get-ChildItem -File -Path $paths -Force)){
   $rel=$f.FullName.Substring($PSScriptRoot.Length+1)
   $target=Join-Path $dest $rel

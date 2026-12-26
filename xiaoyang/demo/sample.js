@@ -14,12 +14,11 @@ function demoData(){
   entry(1,['儿保门诊','儿童体检','口腔检查','生长发育评估','健康随访','常规体检'][n],'把身高和体重写进成长册，和上个月的记录放在一起。',[128,185,70,210,95,146][n],17);
   entry(2,['第一次挥手','一起玩躲猫猫','会拍小手啦','扶着沙发站起来','自己用勺子','第一次独立走路'][n],n===5?'从地垫的一端走到爸爸怀里，摇摇晃晃走了三步。我们都为团团鼓掌！':'把今天的小进步留在成长日记里。',0,20)
  }
- const photos=[0,2,5,8,135,308,421].map((days,i)=>{
+ const photos=[0,1,3,6,9,16,135,308,421].map((days,i)=>{
   const at=new Date();at.setDate(at.getDate()-days);
-  const palette=['#fbe4c7','#cfebfa','#e6e0fc','#f9d9de','#cef2de','#f4e5b6','#bdecef'];
-  const subject=['sheep.svg',demoPics[2],demoPics[0],demoPics[1]][i%4];
-  const illustration=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400"><rect width="400" height="400" fill="${palette[i]}"/><circle cx="320" cy="70" r="35" fill="#fff6ce"/><path d="M0 290Q100 215 210 279T400 268V400H0" fill="#fff" opacity=".6"/><image x="68" y="62" width="264" height="264" href="${subject}"/><text x="200" y="365" fill="#756761" text-anchor="middle" font-size="20">相册示例</text></svg>`;
-  return {id:String(i+1).repeat(64),added:at.getTime(),date:iso(at),author:{...members[i%3]},note:['小羊陪我去春游','抱着小熊睡午觉','第一次自己翻绘本','体检又长高啦','和小羊合影','最喜欢的玩具熊','第一本布书'][i],preview:'data:image/svg+xml;base64,'+btoa(unescape(encodeURIComponent(illustration)))}
+  const note=['花田里最灿烂的小太阳','第一次自己吃面','小小读书家','和小羊一起午睡','秋千再高一点','彩色的小手','尝尝第一颗草莓','海边堆沙堡','睡前的大哈欠'][i];
+  const topic=['play','meal','study','sleep','play','study','meal','play','sleep'][i];
+  return {id:String(i+1).repeat(64),added:at.getTime(),date:iso(at),author:{...members[i%3]},note,topic,preview:demoPhotos[i]}
  });
  return {version:1,photos,members,active:'dad',name:'团团',birth:shift(current(),-15)+'-01',items}
 }

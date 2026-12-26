@@ -95,7 +95,7 @@ function family(d){
  if(d.members===undefined){d.members=[{id:'first',role:'家长',name:''}];d.active='first'}
  const valid=m=>m&&typeof m.id==='string'&&/^[a-z0-9_-]{1,48}$/i.test(m.id)&&typeof m.role==='string'&&m.role.trim()&&m.role.length<=10&&typeof m.name==='string'&&m.name.length<=12;
  if(!Array.isArray(d.members)||!d.members.every(valid)||!d.members.some(m=>m.id===d.active)||new Set(d.members.map(m=>m.id)).size!==d.members.length||d.items.some(i=>i.author!==undefined&&!valid(i.author)))throw Error('家庭信息不完整');
- if(d.photos!==undefined&&(!Array.isArray(d.photos)||d.photos.some(p=>!p||typeof p.id!=='string'||!/^[a-f0-9]{64}$/.test(p.id)||!validDate(p.date)||!valid(p.author)||typeof p.note!=='string'||p.note.length>150||!Number.isSafeInteger(p.added)||p.added<=0||(!native&&(!p.preview||!/^data:image\/(jpeg|svg\+xml|png);base64,[a-zA-Z0-9+/=]+$/.test(p.preview))))||new Set(d.photos.map(p=>p.id)).size!==d.photos.length))throw Error('照片信息不完整');
+ if(d.photos!==undefined&&(!Array.isArray(d.photos)||d.photos.some(p=>!p||typeof p.id!=='string'||!/^[a-f0-9]{64}$/.test(p.id)||!validDate(p.date)||!valid(p.author)||typeof p.note!=='string'||p.note.length>150||(p.topic!==undefined&&!['meal','play','study','sleep','daily'].includes(p.topic))||!Number.isSafeInteger(p.added)||p.added<=0||(!native&&(!p.preview||!/^data:image\/(jpeg|svg\+xml|png);base64,[a-zA-Z0-9+/=]+$/.test(p.preview))))||new Set(d.photos.map(p=>p.id)).size!==d.photos.length))throw Error('照片信息不完整');
  return d;
 }
 function me(){if(!db.members)family(db);return db.members.find(m=>m.id===db.active)}
@@ -312,7 +312,7 @@ function stats(){
  return `${page==='stats'?tabs(['全部',...cats],cat,'choose'):''}${monthNav()}
  <div class="box totals">${sumBox(monthly(month))}</div>${graph()}${list()}`;
 }
-const appVersion=native&&native.installedVersion?native.installedVersion():'1.4.0';
+const appVersion=native&&native.installedVersion?native.installedVersion():'1.5.0';
 const releaseDate='2026-12-26';
 function updateMenu(){
  const demo=!native||!native.update;
@@ -369,7 +369,7 @@ function sheet(kind,title,html){
 }
 function closeSheet(){photoDraft=[];dialog='';overlay.hidden=true;overlay.innerHTML='';document.body.classList.remove('locked')}
 function go(p,c=-1){
- if(p==='album'){photoFilter={kind:'recent'};photoLimit=36}
+ if(p==='album'){albumTopic='any';photoFilter={kind:'recent'};photoLimit=36}
  closeSheet();limit=50;page=p;cat=c;query=focusDay='';filter=-1;
  period=p==='category'||p==='stats'?month:'';
  render(true);
@@ -487,7 +487,7 @@ document.addEventListener('click',async e=>{
  const [a,v]=b.dataset.a.split(':');
  if(busy||joining||savingPhoto)return toast('请等待保存完成');
  if(a==='album')return go('album');
- if(a.startsWith('pic'))return photoAction(a,v);
+ if(a.startsWith('pic'))return photoAction(a,v,b);
  switch(a){
  case 'home':case 'mine':case 'stats':case 'records':go(a);break;
  case 'cat':go('category',+v);break;

@@ -47,8 +47,73 @@ form>label input,textarea{display:block;width:100%;appearance:none;resize:vertic
 .linkStatus{background:#e1f6ed;color:#0a795e;padding:10px 14px;font-size:13px;border-radius:15px;text-align:center;margin-bottom:8px}
 .updateRow{margin-bottom:17px}.updateRow svg:first-child{color:var(--accent)}.versionHead{display:grid;place-items:center;padding-bottom:2px}.versionHead b{font-size:18px}.versionHead+button,.versionHead~button.primary{margin-bottom:10px}.versionHead~.row svg:first-child{color:var(--green)}.versionHead small{margin:2px 0 6px}
 .cards{gap:2%}.cards button{border-radius:19px}.cards b svg{display:none}.cards .camera{width:58%;max-width:91px;margin-bottom:1%}.albumCard{background:#ffe3e9;color:#974757}
-.albumBanner,.photoTile,.photoEmpty{background:white;border-radius:20px}.albumBanner{display:flex;align-items:center;gap:9px;padding:16px 12px;background:linear-gradient(110deg,#ffe4e7,#fff1da);margin:4px 0 18px}.albumBanner .camera{width:18%;max-width:74px}.albumBanner div{flex:1;min-width:0}.albumBanner strong{display:block;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.albumBanner p{color:#83635c;font-size:12px;margin-top:4px}.savePic{border-radius:16px;padding:10px 13px;background:#aa475e;color:white;font-size:14px;font-weight:bold}
-.albumTabs button{padding:9px 0;font-size:13px;white-space:nowrap}.photoCount,.picBy,.photoEmpty p{color:#657d76;font-size:13px}.photoCount{margin:16px 2px}.monthLabel{font-size:16px;margin:18px 0 10px}.photoGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.photoTile{display:block;overflow:hidden;text-align:left;padding:6px 6px 11px;box-shadow:0 3px 12px #2b564909}.photoTile img,.picInput img{display:block;width:100%;aspect-ratio:1;object-fit:cover;background:#f1f5f3;border-radius:15px;font-size:12px;color:#80968e}.photoTile b,.photoTile small{display:block;margin:6px 6px 0;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.photoTile small{margin-top:2px;color:var(--muted);font-size:12px}
-.photoEmpty{text-align:center;padding:36px 8px}.photoEmpty .camera{width:82px}.photoEmpty h2,.photoEmpty button{justify-content:center;margin:12px auto}.photoEmpty button{padding:10px 22px;background:#e1f8ef;border-radius:18px}.monthsList{display:flex;flex-wrap:wrap;gap:9px;margin-top:18px}.picInput img{float:left;width:76px;height:76px;margin-right:12px}.picInput input[type=date]{width:calc(100% - 88px);min-width:0}.picInput{padding-top:14px;border-top:1px solid var(--line)}.fullPic{display:block;object-fit:contain;margin:auto;width:100%;height:44vh;background:#f2f6f4;border-radius:16px}.picNav{margin:8px 0;color:var(--green)}.picNav span{width:38px}.picNote{white-space:pre-wrap;overflow-wrap:anywhere;margin:9px 0}.picBy{overflow-wrap:anywhere}
-@media(min-width:470px){.photoGrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:355px){.albumBanner p{font-size:11px}.albumBanner .camera{width:14%}.albumTabs button{font-size:12px}.cards small{font-size:11px}}
+
+/* Album — paper, ink and illustrated topic stamps. */
+.album{min-height:100vh;margin-bottom:-105px;padding-bottom:121px;color:#423f36;background:radial-gradient(#aa8d5724 .8px,transparent .95px) 0 0/14px 14px,linear-gradient(180deg,#fff6e6 0,#fffaf0 260px,#fcf6e9 100%)}
+.album .title{position:relative;margin:0 0 13px;height:48px}
+.album .title h1{position:absolute;left:50%;transform:translateX(-50%);font-size:20px;color:#473c30;letter-spacing:1px}
+.album .title .icon{height:37px;width:37px;border:1px solid #ede3d2;background:#fffef8}
+.savePic{border-radius:22px;padding:9px 13px 9px 10px;color:white;background:#148b72;box-shadow:0 3px 0 #096952;font-weight:bold;font-size:14px;gap:2px}
+.sceneTopics,.topicField>div:last-child{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:5px}
+.sceneTopics button,.topicField button{display:flex;flex-direction:column;gap:6px;font-size:13px;min-width:0;white-space:nowrap;color:#796955}
+.sceneTopics button span,.topicField button span{display:grid;place-items:center;width:clamp(38px,11vw,53px);aspect-ratio:1;background:var(--chip);border-radius:40%;transition:transform .2s,box-shadow .2s}
+.sceneTopics svg,.topicField svg{width:68%}
+.sceneTopics .picked,.topicField .picked{font-weight:700;color:#067b62}
+.sceneTopics .picked span,.topicField .picked span{transform:rotate(-6deg);box-shadow:0 0 0 2px white,0 0 0 4px #25a487,0 4px 8px #09625321}
+.photoCount{margin:18px 0 6px;color:#856b4d;font-size:13px;gap:7px}
+.photoCount>span{white-space:nowrap}
+.timeChoice{gap:7px;background:#fffef9;border:1px solid #e9dfce;border-radius:15px;padding:7px 11px;color:#62553f;font-size:13px}
+.monthLabel{display:flex;align-items:baseline;gap:8px;color:#927c5a;margin:4px 0 16px;font-size:13px;letter-spacing:1px}
+.monthLabel strong{position:relative;isolation:isolate;font-size:30px;line-height:1.4;color:#384d43;letter-spacing:-1px}
+.monthLabel em{font-size:18px;font-style:normal;margin-left:3px}
+.monthLabel strong:before{content:'';position:absolute;background:#ffdb78;border-radius:30% 10% 40% 50%;width:112%;height:10px;bottom:6px;left:-4%;transform:rotate(-3deg);z-index:-1}
+.monthLabel i{flex:1;border-top:1.6px dashed #decfb6;align-self:center;margin-left:5px}
+.albumMonth+.albumMonth{margin-top:24px}
+.photoGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 14px;align-items:start;padding:0 2px}
+.photoTile{position:relative;display:block;background:#fff;border-radius:6px;box-shadow:0 3px 4px #74533012,0 7px 16px #79562d14,0 0 0 1px #e3d5c653;padding:7px 7px 11px;transform:rotate(-1.5deg);text-align:left;min-width:0;animation:printIn .28s ease-out}
+@keyframes printIn{from{opacity:.2;translate:0 7px}}
+.photoTile:nth-child(even){transform:rotate(1.5deg)}
+.photoTile:nth-child(4n+3){margin-top:7px}
+.photoTile:not(.leadPic):after{position:absolute;content:'';width:36px;height:13px;opacity:.8;right:8px;top:-5px;background:repeating-linear-gradient(45deg,#ffba938c 0 4px,#ff906b9e 4px 8px);transform:rotate(13deg)}
+.photoTile:nth-child(even):after{left:10px;right:auto;background:repeating-linear-gradient(45deg,#7ed1bb94 0 4px,#3bb89798 4px 8px);transform:rotate(-18deg)}
+.photoFrame{display:block;position:relative;overflow:hidden;border-radius:4px;background:#f4ede0}
+.photoTile img,.picInput img{display:block;width:100%;aspect-ratio:1;object-fit:cover;font-size:12px;color:#80968e}
+.picLabel{display:block;margin:9px 4px 0}
+.picLabel b,.picLabel small{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.picLabel b{font-size:14px;color:#473c32}
+.picLabel small,.picBy{font-size:12px;color:#857566;margin-top:3px}
+.dateInk{position:absolute;right:7px;bottom:6px;color:#fff;letter-spacing:1px;font:bold 13px/1.3 monospace;text-shadow:0 1px 3px #36270f,0 0 6px #5138209c}
+.picTag{display:inline-flex;align-items:center;gap:4px;background:var(--chip);border-radius:15px;padding:3px 8px 3px 5px;color:#4f3a2b;font-weight:bold;font-size:12px;white-space:nowrap}
+.picTag svg{width:17px;height:17px}
+.photoTile .picTag{position:absolute;top:8px;left:8px;box-shadow:0 1px 4px #3c260e15}
+.photoTile.leadPic{grid-column:1/-1;padding:8px 8px 13px;transform:rotate(-.8deg)}
+.leadPic img{aspect-ratio:1.72;object-position:50% 39%}
+.leadPic .picLabel{margin:11px 45px 0 5px}
+.leadPic b{font-size:17px;letter-spacing:.3px}
+.leadPic .dateInk{font-size:15px;right:12px;bottom:10px}
+.tape{position:absolute;top:-9px;width:25%;height:22px;left:37%;transform:rotate(-4deg);background:repeating-linear-gradient(90deg,#fac660a6 0 7px,#ffe898ba 7px 14px),repeating-linear-gradient(0deg,#fff9d7b8 0 7px,#edb451b8 7px 14px);clip-path:polygon(0 0,100% 0,97% 25%,100% 50%,97% 75%,100% 100%,0 100%,3% 75%,0 50%,3% 25%)}
+.paperFlower{position:absolute;right:11px;bottom:14px;width:43px;transform:rotate(12deg)}
+.photoEmpty{text-align:center;padding:36px 8px}.photoEmpty .camera{width:82px}.photoEmpty h2,.photoEmpty button{justify-content:center;margin:12px auto}.photoEmpty button{padding:10px 22px;background:#e1f8ef;border-radius:18px}
+.monthsList{display:flex;flex-wrap:wrap;gap:9px;margin-top:18px}
+.picInput img{float:left;width:76px;height:76px;margin-right:12px;border-radius:14px}.picInput input[type=date]{width:calc(100% - 88px);min-width:0}.picInput{padding-top:14px;border-top:1px solid var(--line)}
+.topicField{padding:0 0 7px}.topicField>div:last-child{margin-top:12px}.topicField b{font-size:14px}.topicField button span{width:35px}.topicField small{font-size:12px}
+.viewer{background:#18201f;color:white;margin:auto;display:flex;flex-direction:column;max-width:600px;width:100%;height:100%;padding:0 0 calc(14px + env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain}
+.viewBar{padding:12px 17px;flex-shrink:0;font-size:15px;font-weight:bold;font-variant-numeric:tabular-nums}
+.viewBar .icon,.viewEdit{background:#ffffff15;color:white;border-radius:24px;min-height:40px;min-width:44px;padding:0 10px}
+.viewEdit{font-size:14px}
+.filmStage{flex:1;min-height:180px;overflow:hidden;position:relative;touch-action:pan-y;cursor:grab;outline:none;user-select:none;-webkit-user-select:none}
+.filmStage:active{cursor:grabbing}
+.filmStrip{display:flex;position:absolute;left:-100%;top:0;width:300%;height:100%;will-change:transform;pointer-events:none}
+.filmStrip>*{flex:none;width:33.333333%;height:100%;object-fit:contain}
+.swipeTip{pointer-events:none;position:absolute;bottom:10%;left:50%;transform:translateX(-50%);background:#172621a6;padding:7px 14px;font-size:13px;border-radius:20px;animation:vanish 2.1s both}
+@keyframes vanish{0%,65%{opacity:1}100%{opacity:0}}
+.filmStory{margin:16px 5% 8px;font-size:14px;color:#e4ebea}
+.picNote{white-space:pre-wrap;overflow-wrap:anywhere;margin:9px 0 2px;font-size:18px;font-weight:600;color:#fff;max-height:16vh;overflow:auto}
+.filmInfo{font-size:13px;color:#c1cac7;gap:10px;overflow-wrap:anywhere}.viewDelete{color:#ffb7a9;min-width:44px;min-height:40px}
+.negativeStrip{display:flex;justify-content:center;gap:5px;flex:none;padding:4px 10px 9px}
+.negativeStrip button{display:block;border-radius:9px;overflow:hidden;width:min(12vw,55px);aspect-ratio:1;opacity:.65}
+.negativeStrip img{width:100%;height:100%;object-fit:cover;display:block}
+.negativeStrip .selected{opacity:1;box-shadow:0 0 0 2px #ffe586}
+@media(max-width:355px){.savePic{padding:8px 9px;font-size:13px}.album .title h1{font-size:18px}.picLabel b{font-size:13px}.timeChoice{font-size:12px;padding:6px 8px}.sceneTopics button{font-size:12px}.photoGrid{gap:17px 11px}}
+@media(prefers-reduced-motion:reduce){.photoTile{animation:none}}
+
