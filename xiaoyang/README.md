@@ -2,13 +2,13 @@
 
 <!-- latest -->
 
-[下载小羊足迹 v1.5.2 · 2026-12-26](https://github.com/zacharyyang2026-cmd/zachary/raw/refs/heads/main/xiaoyang/releases/xiaoyang-1.5.2-2026-12-26.apk)
+[下载小羊足迹 v1.6.0 · 2026-12-26](https://github.com/zacharyyang2026-cmd/zachary/raw/refs/heads/main/xiaoyang/releases/xiaoyang-1.6.0-2026-12-26.apk)
 
 <!-- /latest -->
 
 [历史安装包和版本清单](releases/) · [电脑交互演示](releases/preview.html)
 
-这是 zachary 私有仓库中的独立安卓应用，原有 Expo 项目保留在上一级目录。宝宝档案和记录不上传到 GitHub。
+小羊足迹是 zachary 仓库中的独立安卓应用，原有 Expo 项目保留在上一级目录。公开仓库中的源码和 APK 任何人都可以下载。检查更新只读取版本清单，下载时只获取 APK，宝宝档案、照片和备份不会随更新上传。
 
 ## 成长相册
 
@@ -27,6 +27,10 @@
 ## 版本记录
 
 <!-- history -->
+
+### v1.6.0 · 2026-12-26 · versionCode 9
+
+启动后自动检查 GitHub 新版本，也可在「我的 → 版本更新」随时检查。支持 Wi-Fi 和移动网络，无需登录，确认后才下载。保留安装前备份，增加版本清单签名校验和备用下载地址。旧版请先手动覆盖安装本版一次，切勿卸载。
 
 ### v1.5.2 · 2026-12-26 · versionCode 8
 
@@ -64,8 +68,8 @@
 
 ## 在手机上更新
 
-1. 从 v1.2.0 及更早版本升级时，先在“我的”中导出一次 JSON 备份，直接用本页顶部的新版 APK 覆盖安装，切勿卸载。v1.2.0 也能在“版本更新”中选择已下载的 APK。
-2. 从 v1.3.0 开始，打开「我的 → 版本更新 → 检查更新」。使用 Wi-Fi 或手机流量都可以，不需要 GitHub 账号、手工令牌、激活码或另一台手机在线。检查没有固定时间窗口。若网络或服务不可用，可稍后重试或手动选择签名 APK。
+1. v1.5.2 及更早版本使用旧更新地址。请先结束家庭共享，在「我的」导出备份并妥善保存，下载本页顶部的 APK，选择「我的 → 版本更新 → 选择本地安装包」并确认「备份并安装」。没有该入口时用系统文件管理器直接覆盖安装。请勿卸载或清除数据。若聊天工具追加了 .1，请将文件名末尾的 .apk.1 改回 .apk。
+2. 从 v1.6.0 起，启动后停留在首页会自动检查。也可以随时打开「我的 → 版本更新 → 检查更新」。手机流量和 Wi-Fi 均可，无需登录。需能连接 GitHub，主地址不可用时会尝试 GitHub API。检查失败时可以重试或选择本地 APK。
 3. 看到新版后，核对版本日期和说明，点「下载新版本」，再点「备份并安装」。系统要求安装权限时，按提示允许并确认安装。App 会核对文件摘要、应用包名、版本号和签名。更新期间请先结束家庭共享。
 4. 应用沿用原来的数据目录，在发起系统安装前复制并回读本机档案。应用内更新遇到备份失败会停止。首次打开手动升级后的版本也会尝试留存已有档案。需要回退档案时，在“版本更新”中选择“恢复升级前的备份”，核对记录条数后确认。恢复会替换当前数据。
 5. 升级备份保存在同一部手机中，不能防止卸载、清除数据或设备损坏造成的数据丢失。建议另存导出文件。不要把含家庭记录的备份提交到 GitHub。
@@ -101,7 +105,7 @@
 
 ## 隐私和资料
 
-家庭记录保存在应用私有目录，使用 Android AtomicFile 写入，当前支持最大 32 MB 的 JSON 数据。Android 网络和网络状态权限用于同一 Wi‑Fi 下的家庭共享、版本传输以及主动发起的版本更新，不提供云同步。清除数据或卸载会丢失未导出的内容。请把明文备份放在只有自己能访问的地方。
+家庭记录保存在应用私有目录，使用 Android AtomicFile 写入，当前支持最大 32 MB 的 JSON 数据。Android 网络和网络状态权限用于同一 Wi‑Fi 下的家庭共享、版本传输以及启动和手动发起的版本检查与下载，不提供云同步。清除数据或卸载会丢失未导出的内容。请把明文备份放在只有自己能访问的地方。
 
 “育儿灵感”收录六则经改写的亲子活动与就诊陪伴提示，可离线阅读。点参考资料会调用外部浏览器。来源包括联合国儿童基金会的[早期成长](https://www.unicef.org/zh/成长早期/育儿小贴士)、[亲子共读](https://www.unicef.org/parenting/child-care/teach-your-child-to-love-reading)、[日常互动](https://www.unicef.org/parenting/child-care/4-easy-parenting-tips-baby-development)、[幼儿游戏](https://www.unicef.org/parenting/child-development/baby-tips)和美国疾控中心的[接种前后陪伴建议](https://www.cdc.gov/vaccines-children/before-during-after-shots/)。医疗板块用于个人记录，具体医疗安排请咨询当地医护人员。
 
@@ -110,8 +114,8 @@
 发布时使用电脑本地日期作为版本日期。同一版本不要重复生成新的签名包。
 
 1. 在有原签名文件的 Windows 工作目录中修改代码，在 app/AndroidManifest.xml 同时提高 versionCode 和 versionName。
-2. 在 PowerShell 中运行 `./release.ps1 -Notes '本版主要变化'`。脚本构建、校验发布证书，生成 APK 和预览，刷新 releases/latest.json，把更新说明插入此页最上方的版本记录。准备步骤只修改本地文件。
-3. 验收通过后，在已配置 GitHub 写权限的电脑运行相同命令并加 `-Push`。脚本会在 build 目录中克隆仓库，保留旧安装包，更新 xiaoyang 子目录后推送 main。不会强制推送或覆盖已发布的同版本。推送后调用 publish.cjs 将签名发布包上传至应用更新服务。发布失败时可在网络恢复后运行 node publish.cjs 重试，必须使用原封不动的已发布文件。请私下备份 .signing 中的应用签名文件、密码及独立的服务发布私钥 publisher.pem。没有原密钥的新构建不能覆盖已发布版本。
+2. 在 PowerShell 中运行 `./release.ps1 -Notes '本版主要变化'`。脚本构建、校验发布证书，生成 APK 和预览，刷新 releases/latest.json 并用本地 publisher.pem 签署 releases/latest.signed，把更新说明插入此页最上方的版本记录。准备步骤只修改本地文件。
+3. 验收通过后，在已配置 GitHub 写权限的电脑运行相同命令并加 `-Push`。脚本会在 build 目录中克隆仓库，保留旧安装包，更新 xiaoyang 子目录后推送 main。不会强制推送或覆盖已发布的同版本。请将 APK、latest.json 和 latest.signed 放在同一次提交中。公开仓库的 main 分支就是更新源，手机会先验证清单签名，再检查 APK。请私下备份 .signing 中的应用签名文件、密码及独立的更新清单签名私钥 publisher.pem。没有原密钥的新构建不能覆盖已发布版本。
 
 ## 工程与验证
 

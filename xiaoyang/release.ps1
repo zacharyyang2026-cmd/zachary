@@ -67,6 +67,8 @@ $text=$text -replace '(?s)<!-- history -->\s*',"<!-- history -->"
 $text=$text.Replace('<!-- history -->',"<!-- history -->"+[Environment]::NewLine+[Environment]::NewLine+$heading+[Environment]::NewLine+[Environment]::NewLine+$Notes.Trim()+[Environment]::NewLine+[Environment]::NewLine)
 [IO.File]::WriteAllText($doc,$text,$utf8)
 }
+node publish.cjs
+if($LASTEXITCODE -ne 0){throw 'Could not sign release metadata'}
 Write-Host "Prepared v$ver ($code) $file"
 if(!$Push){return}
 if(!(Test-Path '.signing/publisher.pem')){throw 'Missing local update publisher key'}
@@ -82,7 +84,7 @@ if(Test-Path $prior){
   $last=Get-Content -Raw $prior -Encoding UTF8 | ConvertFrom-Json
   if($last.versionCode -ge $code -or (Test-Path (Join-Path $dest "releases/$file"))){throw 'This release is not newer than the published version.'}
 }
-$paths=@('app/AndroidManifest.xml','app/src/*.java','app/assets/*.html','app/assets/*.js','app/assets/*.css','app/assets/*.svg','app/assets/*.txt','tools/pack-scenes.cjs','demo/moment-*.jpg','app/res/drawable/icon.png','demo/*.cjs','demo/*.html','demo/*.js','tests/*.cjs','tests/*.java','tests/*.mjs','service/*.mjs','publish.cjs','test.cjs','verify-apk.cjs','make-icon.cjs','README.md','.gitignore','build.ps1','release.ps1',$meta,"releases/$file",'releases/preview.html')
+$paths=@('app/AndroidManifest.xml','app/src/*.java','app/assets/*.html','app/assets/*.js','app/assets/*.css','app/assets/*.svg','app/assets/*.txt','tools/pack-scenes.cjs','demo/moment-*.jpg','app/res/drawable/icon.png','demo/*.cjs','demo/*.html','demo/*.js','tests/*.cjs','tests/*.java','tests/*.mjs','service/*.mjs','publish.cjs','test.cjs','verify-apk.cjs','make-icon.cjs','README.md','.gitignore','build.ps1','release.ps1',$meta,'releases/latest.signed',"releases/$file",'releases/preview.html')
 foreach($f in (Get-ChildItem -File -Path $paths -Force)){
   $rel=$f.FullName.Substring($PSScriptRoot.Length+1)
   $target=Join-Path $dest $rel
@@ -92,5 +94,3 @@ foreach($f in (Get-ChildItem -File -Path $paths -Force)){
 Invoke-ReleaseGit -C $clone add -- xiaoyang
 Invoke-ReleaseGit -C $clone commit -m "小羊足迹 v$ver"
 Invoke-ReleaseGit -C $clone push origin HEAD:main
-node publish.cjs
-if($LASTEXITCODE -ne 0){throw 'GitHub pushed. Online delivery failed. Retry node publish.cjs.'}

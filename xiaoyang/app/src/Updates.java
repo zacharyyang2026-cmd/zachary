@@ -8,7 +8,6 @@ import android.provider.Settings;
 import java.io.*;
 import java.util.*;
 import java.util.concurrent.*;
-import java.nio.charset.StandardCharsets;
 import org.json.JSONObject;
 
 final class Updates {
@@ -21,7 +20,7 @@ final class Updates {
     private volatile boolean disposed;
     private volatile boolean processing;
     private volatile String verifiedHash;
-    private byte[] identity;
+    private volatile boolean silent;
     private JSONObject latest;
 
     Updates(MainActivity a){
@@ -31,36 +30,37 @@ final class Updates {
     }
     String version(){return self.versionName;}
     private void reply(String status,String value){
-        if(!disposed)activity.invoke("updateResult",status+"\n"+value);
+        if(!disposed&&(!silent||"available".equals(status)))
+            activity.invoke(silent?"autoUpdateResult":"updateResult",status+"\n"+value);
     }
     private void fail(String message){reply("error",message);}
-    private void run(String note,Job job){
+    private void run(String note,Job job){run(note,job,false);}
+    private void run(String note,Job job,boolean background){
         if(processing||disposed)return;
-        processing=true;reply("wait",note);
+        silent=background;processing=true;reply("wait",note);
         pool.execute(()->{
             try{job.start();}
-            catch(SecurityException e){fail("当前网络未能验证安装版本，请检查手机时间或稍后再试。");}
+            catch(java.security.GeneralSecurityException | SecurityException e){fail("更新文件校验失败，请稍后重试或选择本地安装包。原有资料保持不变。");}
+            catch(java.net.SocketTimeoutException e){fail("更新服务连接超时，请切换网络后重试。");}
             catch(Exception e){fail("无法获取更新，请检查网络或安装包后重试。本机资料没有改变。");}
-            finally{processing=false;}
+            finally{silent=false;processing=false;}
         });
     }
     private interface Job {void start()throws Exception;}
-    private byte[] online(String path)throws Exception{
-        if(identity==null)identity=UpdateFiles.identity(new FileInputStream(activity.getApplicationInfo().sourceDir));
-        return UpdateFiles.fetch(path,self.versionCode,identity);
-    }
     private void check()throws Exception{
-        JSONObject d=new JSONObject(new String(online("/v1/check"),StandardCharsets.UTF_8));
+        latest=null;verifiedHash=null;
+        JSONObject d=new JSONObject(ReleaseChannel.check());
         String ver=d.getString("versionName");
         if(!UpdateFiles.fileName(ver,d.getString("releaseDate")).equals(d.getString("file"))||!self.packageName.equals(d.getString("packageName"))||
            !d.getString("sha256").matches("[0-9a-f]{64}")||d.getInt("versionCode")<1)throw new IOException();
-        if(d.getInt("versionCode")<=self.versionCode){reply("current",version());return;}
+        if(d.getInt("versionCode")<self.versionCode){fail("更新源暂未同步到当前版本，请稍后重试。");return;}
+        if(d.getInt("versionCode")==self.versionCode){reply("current",version());return;}
         latest=d;
         reply("available",ver+"\n"+d.getString("releaseDate")+"\n"+d.optString("notes",""));
     }
     private void download()throws Exception{
         if(latest==null){fail("请重新检查更新。");return;}
-        verify(online("/v1/download"),latest);
+        verify(ReleaseChannel.download(latest.getString("file"),latest.getString("sha256")),latest);
     }
     private void verify(byte[] data,JSONObject expected)throws Exception{
         verifiedHash=null;
@@ -108,9 +108,16 @@ final class Updates {
         });
     }
     void command(String op,String value){
-        if(disposed||processing)return;
+        if(disposed)return;
+        if(processing){
+            if(silent&&"check".equals(op)){
+                silent=false;reply("wait","正在检查最新版本…");
+            }else if(!"auto".equals(op)&&silent)activity.invoke("notifyUser","正在检查更新，请稍后再试");
+            return;
+        }
         try{
             switch(op){
+                case "auto":run("",this::check,true);break;
                 case "check":run("正在检查最新版本…",this::check);break;
                 case "download":run("正在下载并校验安装包…",this::download);break;
                 case "install":install();break;

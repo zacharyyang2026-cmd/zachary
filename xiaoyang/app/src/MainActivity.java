@@ -202,6 +202,7 @@ public class MainActivity extends Activity {
         cb.setPrimaryClip(clip);
     }
     public class Device {
+        @JavascriptInterface public boolean canAutoUpdate(){return true;}
         @JavascriptInterface public String installedVersion(){return updates.version();}
         @JavascriptInterface public void update(String op,String value){
             runOnUiThread(()->updates.command(op,value));

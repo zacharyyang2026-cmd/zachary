@@ -1,9 +1,9 @@
 {
   "packageName": "cn.xiaoyang.footprints",
-  "versionName": "1.5.2",
-  "versionCode": 8,
+  "versionName": "1.6.0",
+  "versionCode": 9,
   "releaseDate": "2026-12-26",
-  "file": "xiaoyang-1.5.2-2026-12-26.apk",
-  "sha256": "3451982a37dcdcf52ff9a3738a107e5afa093e0c6ad45ce21fbd2dbafcf274be",
-  "notes": "相册新增互动小羊。小羊会吃草、追蝴蝶、跳到不同分类图标后躲藏，探头眨眼后回草地。吃草时点分类可以引它过去，点草坪可发起捉迷藏，找到它再点图标会出现爱心。保留时间与分类筛选，适配减少动态效果设置。"
+  "file": "xiaoyang-1.6.0-2026-12-26.apk",
+  "sha256": "119a02cbb7edba426d8ad826ad68442d4d4d6f5102df4d24e2937998402e68d9",
+  "notes": "启动后自动检查 GitHub 新版本，也可在「我的 → 版本更新」随时检查。支持 Wi-Fi 和移动网络，无需登录，确认后才下载。保留安装前备份，增加版本清单签名校验和备用下载地址。旧版请先手动覆盖安装本版一次，切勿卸载。"
 }

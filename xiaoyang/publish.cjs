@@ -1,13 +1,18 @@
-const crypto=require('node:crypto'),fs=require('node:fs');
-const meta=require('./releases/latest.json');
-const base='https://xiaoyang-update-zy26.nativejewel32.chatgpt.site';
-async function publish(){
- const apk=fs.readFileSync('releases/'+meta.file);
- if(meta.sha256!==crypto.createHash('sha256').update(apk).digest('hex'))throw Error('Wrong APK for this manifest');
- const bytes=Buffer.concat([Buffer.from(JSON.stringify(meta)+'\n'),apk]);
- const signature=crypto.sign('sha256',bytes,fs.readFileSync('.signing/publisher.pem')).toString('base64');
- const response=await fetch(base+'/v1/publish',{method:'POST',redirect:'error',headers:{'X-Release-Signature':signature,'Content-Type':'application/octet-stream'},body:bytes});
- if(!response.ok||!['published','already uploaded'].includes(await response.text()))throw Error('Private update publication failed: HTTP '+response.status);
- console.log('Published',meta.file);
-}
-publish().catch(e=>{console.error(e.message);process.exitCode=1});
+// Sign locally. Commit the package, latest.json and latest.signed together.
+const fs = require('node:fs');
+const crypto = require('node:crypto');
+const assert = require('node:assert/strict');
+const json = fs.readFileSync('releases/latest.json');
+const m = JSON.parse(json);
+assert.equal(m.packageName, 'cn.xiaoyang.footprints');
+assert.match(m.versionName, /^\d+\.\d+\.\d+$/);
+assert.match(m.releaseDate, /^\d{4}-\d\d-\d\d$/);
+assert.equal(m.file, 'xiaoyang-' + m.versionName + '-' + m.releaseDate + '.apk');
+const apk = fs.readFileSync('releases/' + m.file);
+assert(apk.length <= 16*1024*1024 && json.length+384 <= 65536);
+assert.equal(crypto.createHash('sha256').update(apk).digest('hex'), m.sha256);
+const pub = fs.readFileSync('app/src/ReleaseChannel.java','utf8').match(/PUBLISHER="([^"]+)"/)[1];
+const sig = crypto.sign('sha256', json, fs.readFileSync('.signing/publisher.pem'));
+assert.equal(sig.length, 384);
+assert(crypto.verify('sha256', json, {key:Buffer.from(pub,'base64'),format:'der',type:'spki'}, sig));
+fs.writeFileSync('releases/latest.signed', Buffer.concat([sig,json]));
